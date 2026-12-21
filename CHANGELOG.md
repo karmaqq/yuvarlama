@@ -19,6 +19,16 @@ Tüm önemli değişiklikler bu dosyada kaydedilir. Biçim: [Keep a Changelog](h
 - Frontend bağımlılıkları artık workflow'da ayrıca kuruluyor.
 - Node sürümü 24'e yükseltildi; önceki sürümlerde yayın adımına ulaşılamadı.
 
+## [0.1.3] - 2026-12-21
+
+- Dört sayfa üstte yatay sıralandı; yalnızca aktif sayfa tam boyutta gösteriliyor.
+- Sekme ve panel başlıkları eşitlendi; turkuaz alt başlıklar kaldırıldı.
+- Kart oluşumundaki 3B zoom animasyonu kaldırıldı; rank çerçevesi büyütülüp kalınlaştırıldı.
+- Şans ve değer kartın sağ altında aynı satırda, kayıt listesinde aynı stilde gösteriliyor.
+- Altını sat bölümü ve yıldız favorileme kaldırıldı; kuşanma/satma işlemleri sadeleştirildi.
+- Çanta kapasitesi 10'dan başlıyor, Kayıt Hazinesi yeteneğiyle 5'er artıyor ve araç çubuğunda gösteriliyor.
+- Kayıt satırlarında rank rengi yalnızca solda değil tüm çerçevede.
+
 <!-- SÜRÜMLER -->
 
 ## [0.1.0] - 2026-12-21

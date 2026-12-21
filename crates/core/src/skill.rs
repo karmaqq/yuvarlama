@@ -83,7 +83,7 @@ pub fn all() -> Vec<SkillDef> {
             id: "vault".into(),
             name: "Kayıt Hazinesi".into(),
             icon: "📦".into(),
-            description: "Kayıt +2".into(),
+            description: "Kayıt +5".into(),
             requirement: "5 isim".into(),
             max: 3,
             base_cost: 50,
@@ -175,7 +175,7 @@ pub fn reveal_ms(player: &Player) -> u64 {
 }
 
 pub fn vault_capacity(player: &Player) -> usize {
-    10 + rank(player, "vault") as usize * 2
+    10 + rank(player, "vault") as usize * 5
 }
 
 pub fn income_rate(player: &Player) -> i64 {

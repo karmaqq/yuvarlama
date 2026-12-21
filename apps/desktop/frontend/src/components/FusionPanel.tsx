@@ -53,14 +53,9 @@ export function FusionPanel({ snapshot, onCommand }: FusionPanelProps) {
   return (
     <div className="panel-card">
       <div className="panel-head">
-        <div>
-          <p className="eyebrow">DÖNÜŞÜM</p>
-          <h2>Füzyon</h2>
-        </div>
+        <h2>Füzyon</h2>
         <span className="count-pill">{snapshot.records.length}/{snapshot.vault_capacity}</span>
       </div>
-
-      <div className="section-label">İSİM FÜZYONU</div>
 
       <label className="field-label">HEDEF İSİM • ADI KORUNUR</label>
       <select
@@ -147,7 +142,7 @@ export function FusionPanel({ snapshot, onCommand }: FusionPanelProps) {
       </button>
       <p className="hint">Başarısızlıkta fedalar yanar; hedefin adı hep korunur. Kuşanlılar girmez.</p>
 
-      <div className="section-label transmute-title">YILDIZ DÖNÜŞÜMÜ</div>
+      <div className="transmute-title" />
       {snapshot.unlocks.transmute ? (
         <div className="transmute-row">
           <label className="inline-field grow">

@@ -124,7 +124,6 @@ export function RollStage({ snapshot, reveal, revealMs, revealed, onRoll }: Roll
     <div className={`roll-stage ${forming ? 'is-rolling' : ''}`}>
       <div className="stage-head">
         <div>
-          <p className="eyebrow">İSİM AVI</p>
           <h2>Roll Sahnesi</h2>
         </div>
         <div className="clover-meter">
@@ -144,6 +143,7 @@ export function RollStage({ snapshot, reveal, revealMs, revealed, onRoll }: Roll
             className={[
               'name-card',
               tier,
+              revealed ? 'is-revealed' : '',
               forming ? 'is-forming' : '',
               pattern ? `pattern-${pattern.kind}` : '',
             ]
@@ -188,14 +188,15 @@ export function RollStage({ snapshot, reveal, revealMs, revealed, onRoll }: Roll
             )}
             <div className="card-bottomline">
               <span className="style-chip">{revealed ? styleLabel(reveal.style) : 'STİL ?'}</span>
-              <div className={`value-line ${revealed ? '' : 'pending'}`}>
-                <span>DEĞER</span>
-                <strong>{revealed ? money(reveal.price) : '???'}</strong>
+              <div className="card-stats">
+                <span className={`stat-chip luck ${revealed ? '' : 'pending'}`}>
+                  🍀 {revealed ? luckShare(reveal.price, collectorRank) : '???'}
+                </span>
+                <span className={`stat-chip coin ${revealed ? '' : 'pending'}`}>
+                  🪙 {revealed ? money(reveal.price) : '???'}
+                </span>
               </div>
             </div>
-            {revealed && (
-              <div className="luck-note">🍀 KUŞANILIRSA {luckShare(reveal.price, collectorRank)}</div>
-            )}
           </article>
         ) : (
           <div className="empty-card">

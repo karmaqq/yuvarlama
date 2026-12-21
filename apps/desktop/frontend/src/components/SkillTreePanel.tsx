@@ -71,15 +71,10 @@ export function SkillTreePanel({ snapshot, onBuy }: SkillTreePanelProps) {
   return (
     <div className="panel-card">
       <div className="panel-head">
-        <div>
-          <p className="eyebrow">YETENEKLER</p>
-          <h2>Ağaç</h2>
-        </div>
+        <h2>Yetenek Ağacı</h2>
         <span className="count-pill">{money(snapshot.player.money)}</span>
       </div>
-      <div className="section-label">AÇANLAR</div>
       <div className="skill-grid">{milestones.map(renderCard)}</div>
-      <div className="section-label">BONUSLAR</div>
       <div className="skill-grid">{repeatable.map(renderCard)}</div>
     </div>
   );

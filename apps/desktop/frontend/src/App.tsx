@@ -16,9 +16,9 @@ import type { ClientCommand, GameEvent, NameRecord, Snapshot } from './types';
 type Tab = 'stage' | 'registry' | 'fusion' | 'skills';
 
 const tabs: Array<{ id: Tab; label: string; icon: string }> = [
-  { id: 'stage', label: 'Roll', icon: '🎲' },
-  { id: 'registry', label: 'Kayıt', icon: '📒' },
-  { id: 'skills', label: 'Yetenek', icon: '🌳' },
+  { id: 'stage', label: 'Roll Sahnesi', icon: '🎲' },
+  { id: 'registry', label: 'Kayıt Defteri', icon: '📒' },
+  { id: 'skills', label: 'Yetenek Ağacı', icon: '🌳' },
   { id: 'fusion', label: 'Füzyon', icon: '🧪' },
 ];
 
@@ -178,48 +178,46 @@ export default function App() {
       </header>
 
       <div className="app-body">
-      <nav className="tabs">
-        {tabs.map((item) => {
-          const locked = !isTabOpen(item.id, snapshot);
-          return (
-            <button
-              key={item.id}
-              className={tab === item.id ? 'tab active' : locked ? 'tab locked' : 'tab'}
-              onClick={() => setTab(item.id)}
-              disabled={locked}
-              type="button"
-            >
-              <span>{locked ? '🔒' : item.icon}</span>
-              {!locked && item.label}
-            </button>
-          );
-        })}
-      </nav>
+        <nav className="tabs">
+          {tabs.map((item) => {
+            const locked = !isTabOpen(item.id, snapshot);
+            return (
+              <button
+                key={item.id}
+                className={tab === item.id ? 'tab active' : locked ? 'tab locked' : 'tab'}
+                onClick={() => setTab(item.id)}
+                disabled={locked}
+                type="button"
+              >
+                <span>{locked ? '🔒' : item.icon}</span>
+                {!locked && item.label}
+              </button>
+            );
+          })}
+        </nav>
 
-        <main className={tab === 'stage' ? 'workspace solo' : 'workspace'}>
-          <section className="stage-column">
-            <RollStage
-              key={revealKey}
-              snapshot={snapshot}
-              reveal={reveal}
-              revealMs={revealMs}
-              revealed={revealed}
-              onRoll={() => void act({ kind: 'roll' })}
-            />
-          </section>
-          {tab !== 'stage' && (
-            <aside className="panel-column">
-              {tab === 'registry' && (
-                <RegistryPanel snapshot={snapshot} onCommand={(command) => void act(command)} />
-              )}
-              {tab === 'fusion' && (
-                <FusionPanel snapshot={snapshot} onCommand={(command) => void act(command)} />
-              )}
-              {tab === 'skills' && (
-                <SkillTreePanel snapshot={snapshot} onBuy={(id) => void act({ kind: 'buy_skill', id })} />
-              )}
-            </aside>
-          )}
+        <main className="workspace">
+          <div className="page" key={tab}>
+            {tab === 'stage' && (
+              <RollStage
+                key={revealKey}
+                snapshot={snapshot}
+                reveal={reveal}
+                revealMs={revealMs}
+                revealed={revealed}
+                onRoll={() => void act({ kind: 'roll' })}
+              />
+            )}
+            {tab === 'registry' && (
+              <RegistryPanel snapshot={snapshot} onCommand={(command) => void act(command)} />
+            )}
+            {tab === 'fusion' && (
+              <FusionPanel snapshot={snapshot} onCommand={(command) => void act(command)} />
+            )}
+            {tab === 'skills' && (
+              <SkillTreePanel snapshot={snapshot} onBuy={(id) => void act({ kind: 'buy_skill', id })} />
+            )}
+          </div>
         </main>
       </div>
     </div>

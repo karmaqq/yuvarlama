@@ -59,7 +59,7 @@ const skillDefinitions: SkillView[] = [
   { id: 'fate', name: 'Kader Demi', icon: '🔮', description: 'Pity −3', requirement: '10 roll', max: 3, rank: 0, cost: 40, milestone: false, unlocked: false },
   { id: 'collector', name: 'Koleksiyoner', icon: '🗂️', description: 'Kuşanlı değer +%20', requirement: '10 roll', max: 5, rank: 0, cost: 30, milestone: false, unlocked: false },
   { id: 'quick_reveal', name: 'Hızlı Geliştirme', icon: '⏩', description: 'Oluşum −400 ms', requirement: '3 roll', max: 5, rank: 0, cost: 35, milestone: false, unlocked: false },
-  { id: 'vault', name: 'Kayıt Hazinesi', icon: '📦', description: 'Kayıt +2', requirement: '5 isim', max: 3, rank: 0, cost: 50, milestone: false, unlocked: false },
+  { id: 'vault', name: 'Kayıt Hazinesi', icon: '📦', description: 'Kayıt +5', requirement: '5 isim', max: 3, rank: 0, cost: 50, milestone: false, unlocked: false },
   { id: 'income', name: 'Akış', icon: '💰', description: 'Pasif +1 / 4 sn', requirement: '10 roll', max: 5, rank: 0, cost: 90, milestone: false, unlocked: false },
   { id: 'equip_slots', name: 'Kuşanma Slots', icon: '💠', description: 'Kuşanma +1', requirement: '3 roll', max: 3, rank: 0, cost: 60, milestone: true, unlocked: false },
   { id: 'autoroll', name: 'Otomatik Roll', icon: '⚙️', description: 'Otomatik roll', requirement: '15 roll', max: 1, rank: 0, cost: 180, milestone: true, unlocked: false },
@@ -112,7 +112,7 @@ function revealMs(): number {
 }
 
 function vaultCapacity(): number {
-  return 10 + rank('vault') * 2;
+  return 10 + rank('vault') * 5;
 }
 
 function incomeRate(): number {
