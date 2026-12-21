@@ -1,0 +1,23 @@
+{
+  "folders": [
+    {
+      "name": "yuvarlama",
+      "path": "."
+    }
+  ],
+  "settings": {
+    "rust-analyzer.linkedProjects": ["Cargo.toml"],
+    "files.watcherExclude": {
+      "**/target/**": true,
+      "**/node_modules/**": true,
+      "**/dist/**": true
+    },
+    "files.exclude": {
+      "**/target": true,
+      "**/node_modules": true,
+      "**/dist": true
+    },
+    "editor.formatOnSave": true,
+    "editor.tabSize": 2
+  }
+}
