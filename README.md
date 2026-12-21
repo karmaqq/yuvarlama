@@ -32,16 +32,17 @@ npm run build
 
 ## Oyun döngüsü
 
-- Başlangıç kasası **10**, ilk aşamada roll ücreti **1**; ilk 10 roll başlangıç kasasından karşılanır. Roll yalnızca tıklamayla atılır; otomatik akış sonradan yetenek ile açılır. Üst barda yalnızca cüzdan ve pasif gelir artışı gösterilir.
+- Başlangıç kasası **10**, ilk evrede roll ücreti sabit **1**; ilk 10 roll başlangıç kasasından karşılanır. Oyun her **25 roll**'de bir evre ilerler; ücret sonraki evrelerde 2 gold artar. Roll yalnızca tıklamayla atılır; otomatik akış sonradan yetenek ile açılır. Üst barda yalnızca cüzdan ve pasif gelir artışı gösterilir.
 - İsim anında belirmez: önce kaç karakter olacağı görünür, ardından harfler değişe değişe dönerek soldan sağa yerine oturur. Fiyat ve rank yalnızca oluşum bitince açıklanır.
 - Oluşum süresi başlangıçta **4 saniye**; Hızlı Geliştirme yeteneğiyle 400'er ms kısalarak **2 saniyeye** iner. Manuel ve otomatik roll aynı animasyondan geçer; backend yeni roll'u animasyon bitmeden başlatmaz.
 - Paneller kademeli açılır: 1 roll → Kayıt Defteri, 3 roll → Yetenek Ağacı, 8 isim → Füzyon, 15 roll → Otomatik Roll, 25 roll → Otomatik Satış.
 - Para tam sayıdır; en küçük birim **1**, üst sınır **1.000.000.000**. Arayüzde küsürat veya `kr` kullanılmaz.
 - İsimler sözlüksüz üretilir: `@` + rastgele küçük harf/rakam dizisi (ör. `@k7m42`). Alt çizgi ve hazır kelime yok. `sibel` gibi bir metin ancak olasılık içinde, milyonlarca kombinasyon arasında keşfedilebilir.
-- Rank taban ağırlıkları: Sıradan 60, Sıradışı 25, Nadir 10, Epik 3.5, Efsanevi 1, Mitik 0.35, Kutsal 0.1, Kadim 0.05. Yonca, İsim Avcısı, pity ve kuşanlı isimler üst rank ağırlıklarını artırır.
-- 8 stil: İtalik, Kalın, Altı Çizili, Üstü Çizili, Rainbow, Celestial, Neon, Glitch. Özel stiller roll'de çok düşük ihtimalle görülür; asıl yolları füzyondur. Stil efekti `@` dâhil tüm isme uygulanır.
+- Rank taban ağırlıkları: Sıradan 60, Sıradışı 25, Nadir 10, Epik 3.5, Efsanevi 1, Mitik 0.35, Kutsal 0.1, Kadim 0.05. Yonca, İsim Avcısı, pity ve kuşanlı isimler üst rank ağırlıklarını artırır. Evre tavanı rankları sınırlar: ilk evrede en yüksek **Epik** çıkar; Efsanevi 26. roll'den, Mitik 51. roll'den açılır. Erken roll'de yüksek rank gelmez.
+- 8 stil: İtalik, Kalın, Altı Çizili, Üstü Çizili, Rainbow, Celestial, Neon, Glitch. Özel stiller roll'de yaklaşık **%0.004** ihtimalle görülür; asıl yolları füzyondur. Stil efekti `@` dâhil tüm isme uygulanır.
 - Değerleme; harf sayısı, benzersiz harf, rakam, `123456` gibi artan rakam dizisi, `abcdfg` gibi artan harf dizisi, `xxx` gibi tekrar ve palindrom örüntülerini ödüllendirir. Rank ve stil çarpanları uygulanır. Örüntü yakalanırsa oluşum animasyonu hızlanır, parlar ve sinyal rozeti çıkar.
-- Kayıt Defteri başlangıçta **10 isim** saklar; Kuşanma Slots yeteneğiyle 4 slota çıkar. İlk slot açık, diğerleri kilitli ve içeriğini göstermez. `EN İYİSİNİ KUŞAN` her zaman en değerli isimleri seçer; 4 slot varsa ilk 4'ünü kuşanır. Kuşanlı isimler satış/füzyon/temizlemeye girmez, slot'a tıklayınca sökülür.
+- Kayıt Defteri başlangıçta **10 isim** saklar; Kuşanma Slots yeteneğiyle 4 slota çıkar. Slotlar yatay `[][][][]` dizilir; ilk slot açık, diğerleri kesik çizgili kilitli ve etkileşimsiz. Kuşanlı isimler listelerde gözükmez. `EN İYİSİNİ KUŞAN` her zaman en değerli isimleri seçer; 4 slot varsa ilk 4'ünü kuşanır. Kuşanlı isimler satış/füzyona girmez, slot'a tıklayınca sökülür.
+- Kart, kayıt listesi ve dolu slotlarda `🍀 +%N` ifadesi kuşanılınca gelecek şans katkısını gösterir. Temizleme butonu yoktur.
 - Roll sahnesinde kuşan/sat butonu yoktur; şans göstergesi yalnızca bu sahnede bulunur. Olasılık açıklamaları ve olay akışı arayüzde gösterilmez.
 - Füzyon: hedef ismin adı korunur; fedalar yanar. Stil füzyonu özel stillerden birini verir. Ayrıca 25 aynı rank isim, Yıldız Toplayıcı ile 1 üst rank isme dönüşür.
 - Pasif gelir Akış yeteneğiyle artar; cüzdanda yeşil `+N` animasyonu olarak görünür.
@@ -65,12 +66,13 @@ Kayıt dosyası Tauri `app_data_dir` altında `state.json` olarak tutulur.
 
 ## Sürümleme ve yayın
 
-Tek doğruluk kaynağı `VERSION` dosyasıdır; `Cargo.toml`, `apps/desktop/package.json` ve `tauri.conf.json` aynı sürümü taşır.
+Tek doğruluk kaynağı `VERSION` dosyasıdır; `Cargo.toml`, iki `package.json`, iki `package-lock.json` ve `tauri.conf.json` aynı sürümü taşır.
 
 ```powershell
 node scripts/version.mjs --check
+node scripts/version.mjs --sync
 node scripts/version.mjs --bump patch
-git tag -a v0.1.0 -m "Yuvarlama v0.1.0"
+git tag -a v0.1.1 -m "Yuvarlama v0.1.1"
 git push origin main --tags
 ```
 

@@ -177,6 +177,7 @@ export default function App() {
         )}
       </header>
 
+      <div className="app-body">
       <nav className="tabs">
         {tabs.map((item) => {
           const locked = !isTabOpen(item.id, snapshot);
@@ -195,31 +196,32 @@ export default function App() {
         })}
       </nav>
 
-      <main className={tab === 'stage' ? 'workspace solo' : 'workspace'}>
-        <section className="stage-column">
-          <RollStage
-            key={revealKey}
-            snapshot={snapshot}
-            reveal={reveal}
-            revealMs={revealMs}
-            revealed={revealed}
-            onRoll={() => void act({ kind: 'roll' })}
-          />
-        </section>
-        {tab !== 'stage' && (
-          <aside className="panel-column">
-            {tab === 'registry' && (
-              <RegistryPanel snapshot={snapshot} onCommand={(command) => void act(command)} />
-            )}
-            {tab === 'fusion' && (
-              <FusionPanel snapshot={snapshot} onCommand={(command) => void act(command)} />
-            )}
-            {tab === 'skills' && (
-              <SkillTreePanel snapshot={snapshot} onBuy={(id) => void act({ kind: 'buy_skill', id })} />
-            )}
-          </aside>
-        )}
-      </main>
+        <main className={tab === 'stage' ? 'workspace solo' : 'workspace'}>
+          <section className="stage-column">
+            <RollStage
+              key={revealKey}
+              snapshot={snapshot}
+              reveal={reveal}
+              revealMs={revealMs}
+              revealed={revealed}
+              onRoll={() => void act({ kind: 'roll' })}
+            />
+          </section>
+          {tab !== 'stage' && (
+            <aside className="panel-column">
+              {tab === 'registry' && (
+                <RegistryPanel snapshot={snapshot} onCommand={(command) => void act(command)} />
+              )}
+              {tab === 'fusion' && (
+                <FusionPanel snapshot={snapshot} onCommand={(command) => void act(command)} />
+              )}
+              {tab === 'skills' && (
+                <SkillTreePanel snapshot={snapshot} onBuy={(id) => void act({ kind: 'buy_skill', id })} />
+              )}
+            </aside>
+          )}
+        </main>
+      </div>
     </div>
   );
 }

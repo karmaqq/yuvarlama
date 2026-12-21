@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import {
   detectPattern,
+  luckShare,
   money,
   rarityCss,
   rarityLabel,
@@ -117,6 +118,7 @@ export function RollStage({ snapshot, reveal, revealMs, revealed, onRoll }: Roll
 
   const tier = reveal && revealed ? rarityCss(reveal.rarity) : '';
   const special = Boolean(reveal && revealed && ['Epic', 'Legendary', 'Mythic', 'Divine', 'Ancient'].includes(reveal.rarity));
+  const collectorRank = snapshot.skills.find((skill) => skill.id === 'collector')?.rank ?? 0;
 
   return (
     <div className={`roll-stage ${forming ? 'is-rolling' : ''}`}>
@@ -184,13 +186,16 @@ export function RollStage({ snapshot, reveal, revealMs, revealed, onRoll }: Roll
                 ⚡ {pattern.label} <span>{pattern.strength} kat</span>
               </div>
             )}
-            <div className={`value-line ${revealed ? '' : 'pending'}`}>
-              <span>DEĞER</span>
-              <strong>{revealed ? money(reveal.price) : '???'}</strong>
-            </div>
             <div className="card-bottomline">
               <span className="style-chip">{revealed ? styleLabel(reveal.style) : 'STİL ?'}</span>
+              <div className={`value-line ${revealed ? '' : 'pending'}`}>
+                <span>DEĞER</span>
+                <strong>{revealed ? money(reveal.price) : '???'}</strong>
+              </div>
             </div>
+            {revealed && (
+              <div className="luck-note">🍀 KUŞANILIRSA {luckShare(reveal.price, collectorRank)}</div>
+            )}
           </article>
         ) : (
           <div className="empty-card">

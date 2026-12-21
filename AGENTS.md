@@ -27,8 +27,10 @@ Bu dosya projede çalışan tüm ajanlar için giriş noktasıdır. Kullanıcın
 3. Oyun kurallarını hem gerçek motorda hem demo motorunda aynı tut; tarayıcı demosu üretim davranışından sapmasın.
 4. Kilitli öğeler kilitliyken içerik göstermesin. Arayüzde olasılık açıklaması, olay akışı ve ilk adımlar paneli bulunmasın.
 5. Roll animasyonu biterken fiyat/rank/stil gizli kalır; backend `reveal_until` cooldown'u ile üst üste roll engeller.
-6. Kayıt kapasitesi 10'dan başlar; kuşanma slotu 1, yetenek ile en fazla 4. Kuşanlı isimler satış/füzyon/temizlemeye girmez.
-7. Para tam sayıdır; `kr` ve küsürat gösterilmez. Cüzdan üst barda belirgin durur.
+6. Kayıt kapasitesi 10'dan başlar; kuşanma slotu 1, yetenek ile en fazla 4. Slotlar yataydır, kapalı olanlar kesik çizgili ve etkileşimsizdir. Kuşanlı isimler listelerde gözükmez, satış/füzyona girmez; temizleme butonu arayüzde yoktur.
+7. Oyun 25 rollük evrelerle ilerler; ilk evrede ücret 1 ve en yüksek rank Epik'tir. Rank/stil ağırlıklarını `crates/core` ve `demo.ts` içinde aynı değiştir.
+8. Şans katkısı roll kartında, kayıt listesinde ve dolu slotlarda `🍀 +%N` olarak görünür. Kilitli kart/slot kilit simgesi dışında içerik göstermez.
+9. Para tam sayıdır; `kr` ve küsürat gösterilmez. Cüzdan üst barda belirgin durur.
 
 ## Doğrulama
 
@@ -44,7 +46,7 @@ Tauri `npm run dev` sürecinde Rust kaynağı değiştiyse süreci durdurup yeni
 
 ## Sürüm ve yayın
 
-- Sürüm kaynağı `VERSION`; diğer üç manifest `scripts/version.mjs` ile güncellenir.
+- Sürüm kaynağı `VERSION`; `Cargo.toml`, iki `package.json`, iki `package-lock.json` ve `tauri.conf.json` `scripts/version.mjs --sync` ile eşitlenir.
 - Etiket biçimi `vX.Y.Z`. `v*` push'u GitHub Actions `release` işini tetikler.
 - Yayın akışı taslak bırakmaz: `gh release edit --draft=false --prerelease=false`.
 - Delta yamaları `tools/delta` (bsdiff) ile üretilir ve doğrulanır; önceki sürüm ikilisi yoksa atlanır.

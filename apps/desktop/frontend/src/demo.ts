@@ -15,13 +15,13 @@ import type {
 
 const rarityMultiplier: Record<Rarity, number> = {
   Common: 1,
-  Uncommon: 4,
-  Rare: 16,
-  Epic: 64,
-  Legendary: 256,
-  Mythic: 1024,
-  Divine: 4096,
-  Ancient: 16384,
+  Uncommon: 1.5,
+  Rare: 2.5,
+  Epic: 4,
+  Legendary: 7,
+  Mythic: 12,
+  Divine: 20,
+  Ancient: 35,
 };
 
 const styles: Style[] = [
@@ -29,14 +29,14 @@ const styles: Style[] = [
 ];
 
 const styleWeight: Record<Style, number> = {
-  Italic: 26,
-  Bold: 22,
-  Underline: 16,
-  Strikethrough: 10,
-  Rainbow: 0.02,
-  Celestial: 0.004,
-  Neon: 0.012,
-  Glitch: 0.008,
+  Italic: 46,
+  Bold: 32,
+  Underline: 3,
+  Strikethrough: 1.2,
+  Rainbow: 0.0015,
+  Celestial: 0.0003,
+  Neon: 0.0009,
+  Glitch: 0.0006,
 };
 
 const styleMultiplier: Record<Style, number> = {
@@ -100,7 +100,7 @@ function focus(): number {
 }
 
 function rollCost(): number {
-  return 1 + stage * 3;
+  return 1 + stage * 2;
 }
 
 function intervalMs(): number {
@@ -152,7 +152,11 @@ function isUnlocked(id: string): boolean {
 
 function pickRarity(): Rarity {
   const boost = luck() + focus() + (pity / 25) * 0.8;
+  const cap = 3 + stage;
   const weights = rarityOrder.map((rarity, index) => {
+    if (index > cap) {
+      return 0;
+    }
     const base = rarityWeight[rarity];
     return index >= 3 ? base * (1 + boost * (index - 2) * 0.9) : base;
   });
@@ -216,7 +220,7 @@ function longestRun(chars: string[], match: (current: string, next: string) => b
 function evaluate(name: string, rarity: Rarity, style: Style): number {
   const chars = name.slice(1).toLowerCase().split('');
   const unique = new Set(chars);
-  let value = 2 + chars.length * 3 + unique.size * 2;
+  let value = 2 + chars.length * 1.2 + unique.size * 0.6;
   if (chars.some((char) => /\d/.test(char))) {
     value *= 1.2;
   }
@@ -226,37 +230,39 @@ function evaluate(name: string, rarity: Rarity, style: Style): number {
 
   const allDigits = chars.every((char) => /\d/.test(char));
   const allSame = chars.every((char) => char === chars[0]);
+  let pattern = 1;
   if (allDigits) {
-    value *= 2;
+    pattern *= 1.5;
   }
 
   const digitRun = longestRun(chars, (a, b) => /\d/.test(a) && /\d/.test(b) && Number(b) === Number(a) + 1);
   if (digitRun >= 3) {
-    value *= 4 ** Math.min(digitRun - 2, 8);
+    pattern *= 2 ** Math.min(digitRun - 2, 8);
     if (digitRun === chars.length) {
-      value *= 6;
+      pattern *= 2;
     }
   }
 
   const letterRun = longestRun(chars, (a, b) => /[a-z]/.test(a) && /[a-z]/.test(b) && b.charCodeAt(0) === a.charCodeAt(0) + 1);
   if (letterRun >= 3) {
-    value *= 3 ** Math.min(letterRun - 2, 8);
+    pattern *= 1.8 ** Math.min(letterRun - 2, 8);
     if (letterRun >= 4 && chars.length >= 6) {
-      value *= 4;
+      pattern *= 2;
     }
   }
 
   const repeatRun = longestRun(chars, (a, b) => a === b);
   if (repeatRun >= 3) {
-    value *= 3 ** Math.min(repeatRun - 2, 8);
+    pattern *= 1.8 ** Math.min(repeatRun - 2, 8);
   }
   if (allSame) {
-    value *= 6;
+    pattern *= 2;
   }
   if (chars.length >= 4 && chars.join('') === [...chars].reverse().join('')) {
-    value *= 3;
+    pattern *= 1.5;
   }
 
+  value *= Math.min(pattern, 12);
   value *= rarityMultiplier[rarity] * styleMultiplier[style];
   return Math.round(Math.min(1_000_000_000, value));
 }
@@ -321,7 +327,7 @@ export function demoRoll(): GameEvent {
   wallet -= cost;
   pity = rarityOrder.indexOf(rarity) >= 3 ? 0 : pity + 1;
   rolls += 1;
-  stage = Math.max(stage, rarityOrder.indexOf(rarity));
+  stage = Math.min(4, Math.floor(rolls / 25));
   bestValue = Math.max(bestValue, price);
   const duration = revealMs();
   revealUntil = Date.now() + duration;
@@ -518,7 +524,7 @@ export function demoCommand(command: ClientCommand): GameEvent[] {
     };
     nextId += 1;
     records.push(record);
-    stage = Math.max(stage, rarityOrder.indexOf(upgraded));
+    stage = Math.min(4, Math.floor(rolls / 25));
     bestValue = Math.max(bestValue, price);
     return [{ kind: 'transmuted', record, source: command.rarity, count: 25, balance: wallet }];
   }

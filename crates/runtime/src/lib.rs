@@ -13,7 +13,7 @@ use yuvarlama_core::{
 };
 
 pub const TRANSMUTE_COUNT: usize = 25;
-const SAVE_VERSION: u8 = 4;
+const SAVE_VERSION: u8 = 5;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct SaveData {
@@ -290,7 +290,8 @@ impl Game {
         let focus = skill::focus(&self.save.player);
         let pity = self.save.player.pity;
         let reveal_ms = skill::reveal_ms(&self.save.player);
-        let cost = economy::roll_cost(self.save.player.stage);
+        let stage = economy::stage_for_rolls(self.save.player.rolls);
+        let cost = economy::roll_cost(stage);
 
         let capacity = skill::vault_capacity(&self.save.player);
         while self.save.records.len() >= capacity {
@@ -328,7 +329,7 @@ impl Game {
             return;
         }
 
-        let (name, rarity, style) = generator::generate(&mut self.rng, luck, focus, pity);
+        let (name, rarity, style) = generator::generate(&mut self.rng, luck, focus, pity, stage);
         let price = valuation::evaluate(&name, rarity, style);
         let record = NameRecord {
             id: self.save.next_id,
@@ -343,7 +344,7 @@ impl Game {
         self.save.next_id += 1;
         self.save.records.push(record.clone());
 
-        player.stage = player.stage.max(rarity.tier());
+        player.stage = economy::stage_for_rolls(player.rolls);
         if rarity.tier() >= 3 {
             player.pity = 0;
         } else {
@@ -633,7 +634,8 @@ impl Game {
         let luck = skill::luck_bonus(&self.save.player, self.equipped_value());
         let focus = skill::focus(&self.save.player);
         let pity = self.save.player.pity;
-        let (name, _, style) = generator::generate(&mut self.rng, luck, focus, pity);
+        let stage = economy::stage_for_rolls(self.save.player.rolls);
+        let (name, _, style) = generator::generate(&mut self.rng, luck, focus, pity, stage);
         let upgraded = rarity.next();
         let price = valuation::evaluate(&name, upgraded, style);
         let record = NameRecord {
@@ -648,7 +650,6 @@ impl Game {
         };
         self.save.next_id += 1;
         self.save.records.push(record.clone());
-        self.save.player.stage = self.save.player.stage.max(upgraded.tier());
         events.push(GameEvent::Transmuted {
             record,
             source: rarity,

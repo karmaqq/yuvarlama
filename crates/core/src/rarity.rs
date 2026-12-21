@@ -72,13 +72,13 @@ impl Rarity {
     pub fn value_multiplier(self) -> f64 {
         match self {
             Rarity::Common => 1.0,
-            Rarity::Uncommon => 4.0,
-            Rarity::Rare => 16.0,
-            Rarity::Epic => 64.0,
-            Rarity::Legendary => 256.0,
-            Rarity::Mythic => 1024.0,
-            Rarity::Divine => 4096.0,
-            Rarity::Ancient => 16384.0,
+            Rarity::Uncommon => 1.5,
+            Rarity::Rare => 2.5,
+            Rarity::Epic => 4.0,
+            Rarity::Legendary => 7.0,
+            Rarity::Mythic => 12.0,
+            Rarity::Divine => 20.0,
+            Rarity::Ancient => 35.0,
         }
     }
 
@@ -110,10 +110,15 @@ impl Rarity {
 }
 
 /* ─────────────────── roll ─────────────────── */
-pub fn roll(luck: f64, focus: f64, pity: u32, rng: &mut impl Rng) -> Rarity {
+pub fn roll(luck: f64, focus: f64, pity: u32, stage: u32, rng: &mut impl Rng) -> Rarity {
+    let cap = crate::economy::max_rarity_tier(stage);
     let mut weights = Vec::with_capacity(8);
     for rarity in Rarity::ALL {
         let tier = rarity.tier() as f64;
+        if rarity.tier() > cap {
+            weights.push(0.0);
+            continue;
+        }
         let mut weight = rarity.base_weight();
         if tier >= 3.0 {
             let lift = tier - 2.0;

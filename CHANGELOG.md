@@ -2,6 +2,17 @@
 
 Tüm önemli değişiklikler bu dosyada kaydedilir. Biçim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme: [Semantic Versioning](https://semver.org/lang/tr/).
 
+## [0.1.1] - 2026-12-21
+
+- Erken roll'de yüksek rank ve özel stil çıkışı engellendi; değer çarpanları dengelendi.
+- Oyun 25 rollük evrelerle ilerliyor; ilk evrede roll ücreti sabit 1 gold.
+- Roll kartı, kayıt listesi ve kuşanma slotlarında şans katkısı gösteriliyor.
+- Kayıt defteri yatay dört slot kullanıyor; kapalı slotlar kilitli ve etkileşimsiz.
+- Temizleme butonu kaldırıldı; kuşanılmış isimler listelerde gözükmüyor.
+- Menü sola yaslı ikişli kare kutulara alındı; roll sahnesi ortalandı.
+- Yetenek kilitlerinin açılma koşulları kutuların ortasında görünüyor.
+- Ekonomi kuralları değiştiği için eski kayıtlar sıfırlanıyor (`SAVE_VERSION = 5`).
+
 <!-- SÜRÜMLER -->
 
 ## [0.1.0] - 2026-12-21

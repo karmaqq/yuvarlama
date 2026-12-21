@@ -3,23 +3,35 @@
 /* ═══════════════════════════════════════════════════════════════════════════ */
 
 import { money } from '../format';
-import type { Snapshot } from '../types';
+import type { SkillView, Snapshot } from '../types';
 
 interface SkillTreePanelProps {
   snapshot: Snapshot;
   onBuy: (id: string) => void;
 }
 
+/* ─────────────────── shortRequirement ─────────────────── */
+function shortRequirement(requirement: string): string {
+  if (requirement.startsWith('Otomatik')) {
+    return 'Otomatik roll al';
+  }
+  if (requirement.includes('isim')) {
+    return `${requirement} topla`;
+  }
+  if (requirement.includes('roll')) {
+    return `${requirement} at`;
+  }
+  return requirement;
+}
+
 /* ─────────────────── SkillTreePanel ─────────────────── */
 export function SkillTreePanel({ snapshot, onBuy }: SkillTreePanelProps) {
-  const milestones = snapshot.skills.filter((skill) => skill.milestone);
-  const repeatable = snapshot.skills.filter((skill) => !skill.milestone);
-
-  const renderCard = (skill: Snapshot['skills'][number]) => {
+  const renderCard = (skill: SkillView) => {
     if (!skill.unlocked) {
       return (
         <div className="skill-card locked" key={skill.id}>
           <span className="skill-lock">🔒</span>
+          <p className="skill-requirement">{shortRequirement(skill.requirement)}</p>
         </div>
       );
     }
@@ -52,6 +64,9 @@ export function SkillTreePanel({ snapshot, onBuy }: SkillTreePanelProps) {
       </div>
     );
   };
+
+  const milestones = snapshot.skills.filter((skill) => skill.milestone);
+  const repeatable = snapshot.skills.filter((skill) => !skill.milestone);
 
   return (
     <div className="panel-card">

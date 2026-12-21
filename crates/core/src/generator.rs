@@ -9,8 +9,14 @@ const LETTERS: &[u8] = b"abcdefghijklmnopqrstuvwxyz";
 const DIGITS: &[u8] = b"0123456789";
 
 /* ─────────────────── generate ─────────────────── */
-pub fn generate(rng: &mut impl Rng, luck: f64, focus: f64, pity: u32) -> (String, Rarity, Style) {
-    let rarity = rarity::roll(luck, focus, pity, rng);
+pub fn generate(
+    rng: &mut impl Rng,
+    luck: f64,
+    focus: f64,
+    pity: u32,
+    stage: u32,
+) -> (String, Rarity, Style) {
+    let rarity = rarity::roll(luck, focus, pity, stage, rng);
     let selection = style::roll(rarity, luck, rng);
 
     let length = if rng.gen_bool(0.06) {

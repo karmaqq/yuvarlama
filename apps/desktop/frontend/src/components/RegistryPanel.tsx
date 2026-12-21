@@ -4,6 +4,7 @@
 
 import { useState } from 'react';
 import {
+  luckShare,
   money,
   rarityCss,
   rarityIndex,
@@ -25,20 +26,24 @@ export function RegistryPanel({ snapshot, onCommand }: RegistryPanelProps) {
   const [sort, setSort] = useState<SortMode>('value');
   const [threshold, setThreshold] = useState<Rarity>('Rare');
 
-  const records = [...snapshot.records].sort((a, b) => {
-    switch (sort) {
-      case 'rank':
-        return rarityIndex(b.rarity) - rarityIndex(a.rarity) || b.price - a.price;
-      case 'newest':
-        return b.created_at - a.created_at || b.id - a.id;
-      case 'name':
-        return a.name.localeCompare(b.name);
-      default:
-        return b.price - a.price;
-    }
-  });
-  const equipped = snapshot.records.filter((record) => record.equipped);
-  const sellable = snapshot.records.filter((record) => !record.equipped).length;
+  const collectorRank = snapshot.skills.find((skill) => skill.id === 'collector')?.rank ?? 0;
+  const equipped = snapshot.records
+    .filter((record) => record.equipped)
+    .sort((a, b) => b.price - a.price);
+  const records = snapshot.records
+    .filter((record) => !record.equipped)
+    .sort((a, b) => {
+      switch (sort) {
+        case 'rank':
+          return rarityIndex(b.rarity) - rarityIndex(a.rarity) || b.price - a.price;
+        case 'newest':
+          return b.created_at - a.created_at || b.id - a.id;
+        case 'name':
+          return a.name.localeCompare(b.name);
+        default:
+          return b.price - a.price;
+      }
+    });
 
   return (
     <div className="panel-card">
@@ -47,7 +52,7 @@ export function RegistryPanel({ snapshot, onCommand }: RegistryPanelProps) {
           <p className="eyebrow">KOLEKSİYON</p>
           <h2>Kayıt Defteri</h2>
         </div>
-        <span className="count-pill">{records.length}/{snapshot.vault_capacity}</span>
+        <span className="count-pill">{snapshot.records.length}/{snapshot.vault_capacity}</span>
       </div>
 
       <div className="slot-row">
@@ -55,19 +60,33 @@ export function RegistryPanel({ snapshot, onCommand }: RegistryPanelProps) {
           const open = index < snapshot.equip_slots;
           const worn = equipped[index];
           if (!open) {
-            return <div className="slot locked" key={index}>🔒</div>;
+            return (
+              <div className="slot locked" key={index}>
+                <span className="slot-index">{index + 1}</span>
+                🔒
+              </div>
+            );
+          }
+          if (!worn) {
+            return (
+              <div className="slot" key={index}>
+                <span className="slot-index">{index + 1}</span>
+                BOŞ
+              </div>
+            );
           }
           return (
             <button
               type="button"
               key={index}
-              className={worn ? 'slot filled' : 'slot'}
-              onClick={() => worn && onCommand({ kind: 'equip', id: worn.id })}
-              title={worn ? 'Sök' : undefined}
+              className="slot filled"
+              onClick={() => onCommand({ kind: 'equip', id: worn.id })}
+              title="Sök"
             >
               <span className="slot-index">{index + 1}</span>
-              <strong className={worn ? styleCss(worn.style) : ''}>{worn ? worn.name : 'BOŞ'}</strong>
-              {worn && <small>{money(worn.price)}</small>}
+              <strong className={styleCss(worn.style)}>{worn.name}</strong>
+              <small>{money(worn.price)}</small>
+              <small className="slot-luck">🍀 {luckShare(worn.price, collectorRank)}</small>
             </button>
           );
         })}
@@ -77,7 +96,7 @@ export function RegistryPanel({ snapshot, onCommand }: RegistryPanelProps) {
         type="button"
         className="primary-button hero-equip"
         onClick={() => onCommand({ kind: 'equip_best' })}
-        disabled={records.length === 0}
+        disabled={snapshot.records.length === 0}
       >
         ★ EN İYİSİNİ KUŞAN
       </button>
@@ -87,17 +106,9 @@ export function RegistryPanel({ snapshot, onCommand }: RegistryPanelProps) {
           type="button"
           className="tool-button"
           onClick={() => onCommand({ kind: 'sell_all' })}
-          disabled={sellable === 0}
-        >
-          Toplu Sat
-        </button>
-        <button
-          type="button"
-          className="tool-button"
-          onClick={() => onCommand({ kind: 'clear' })}
           disabled={records.length === 0}
         >
-          Temizle
+          Toplu Sat
         </button>
       </div>
 
@@ -133,7 +144,7 @@ export function RegistryPanel({ snapshot, onCommand }: RegistryPanelProps) {
           type="button"
           className="tool-button"
           onClick={() => onCommand({ kind: 'sell_below', rarity: threshold })}
-          disabled={sellable === 0}
+          disabled={records.length === 0}
         >
           Sat
         </button>
@@ -174,7 +185,7 @@ export function RegistryPanel({ snapshot, onCommand }: RegistryPanelProps) {
                 <span className={`tiny-chip ${rarityCss(record.rarity)}`}>
                   {rarityLabel(record.rarity)}
                 </span>
-                {record.equipped && <span className="tiny-chip worn">KUŞANLI</span>}
+                <span className="tiny-chip luck">🍀 {luckShare(record.price, collectorRank)}</span>
               </span>
             </div>
             <div className="record-side">
@@ -183,8 +194,8 @@ export function RegistryPanel({ snapshot, onCommand }: RegistryPanelProps) {
                 <button
                   type="button"
                   onClick={() => onCommand({ kind: 'equip', id: record.id })}
-                  className={record.equipped ? 'icon-button active' : 'icon-button'}
-                  title={record.equipped ? 'Sök' : 'Kuşan'}
+                  className="icon-button"
+                  title="Kuşan"
                 >
                   ★
                 </button>
@@ -193,7 +204,6 @@ export function RegistryPanel({ snapshot, onCommand }: RegistryPanelProps) {
                   onClick={() => onCommand({ kind: 'sell', id: record.id })}
                   className="icon-button"
                   title="Sat"
-                  disabled={record.equipped}
                 >
                   SAT
                 </button>

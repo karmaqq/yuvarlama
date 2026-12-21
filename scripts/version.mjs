@@ -9,6 +9,9 @@ import { fileURLToPath } from 'node:url';
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const cargoPath = join(root, 'Cargo.toml');
 const packagePath = join(root, 'apps/desktop/package.json');
+const uiPackagePath = join(root, 'apps/desktop/frontend/package.json');
+const desktopLockPath = join(root, 'apps/desktop/package-lock.json');
+const uiLockPath = join(root, 'apps/desktop/frontend/package-lock.json');
 const tauriPath = join(root, 'apps/desktop/tauri.conf.json');
 const versionPath = join(root, 'VERSION');
 const changelogPath = join(root, 'CHANGELOG.md');
@@ -23,6 +26,11 @@ function writeText(path, value) {
   writeFileSync(path, value, 'utf8');
 }
 
+/* ─────────────────── writeJson ─────────────────── */
+function writeJson(path, value) {
+  writeText(path, `${JSON.stringify(value, null, 2)}\n`);
+}
+
 /* ─────────────────── currentVersion ─────────────────── */
 function currentVersion() {
   return readText(versionPath).trim();
@@ -32,8 +40,42 @@ function currentVersion() {
 function manifestVersions() {
   const cargo = readText(cargoPath).match(/^version = "([^"]+)"$/m)?.[1] ?? '';
   const pkg = JSON.parse(readText(packagePath)).version ?? '';
+  const ui = JSON.parse(readText(uiPackagePath)).version ?? '';
   const tauri = JSON.parse(readText(tauriPath)).version ?? '';
-  return { cargo, pkg, tauri };
+  const desktopLock = JSON.parse(readText(desktopLockPath)).version ?? '';
+  const uiLock = JSON.parse(readText(uiLockPath)).version ?? '';
+  return { cargo, pkg, ui, tauri, desktopLock, uiLock };
+}
+
+/* ─────────────────── writeLockVersion ─────────────────── */
+function writeLockVersion(path, version) {
+  const lock = JSON.parse(readText(path));
+  lock.version = version;
+  if (lock.packages && lock.packages['']) {
+    lock.packages[''].version = version;
+  }
+  writeJson(path, lock);
+}
+
+/* ─────────────────── sync ─────────────────── */
+function sync(version) {
+  writeText(versionPath, `${version}\n`);
+  writeText(cargoPath, readText(cargoPath).replace(/^version = "[^"]+"$/m, `version = "${version}"`));
+
+  const pkg = JSON.parse(readText(packagePath));
+  pkg.version = version;
+  writeJson(packagePath, pkg);
+
+  const ui = JSON.parse(readText(uiPackagePath));
+  ui.version = version;
+  writeJson(uiPackagePath, ui);
+
+  const tauri = JSON.parse(readText(tauriPath));
+  tauri.version = version;
+  writeJson(tauriPath, tauri);
+
+  writeLockVersion(desktopLockPath, version);
+  writeLockVersion(uiLockPath, version);
 }
 
 /* ─────────────────── check ─────────────────── */
@@ -64,14 +106,7 @@ function bump(kind) {
   }
   const next = parts.join('.');
 
-  writeText(versionPath, `${next}\n`);
-  writeText(cargoPath, readText(cargoPath).replace(/^version = "[^"]+"$/m, `version = "${next}"`));
-  const pkg = JSON.parse(readText(packagePath));
-  pkg.version = next;
-  writeText(packagePath, `${JSON.stringify(pkg, null, 2)}\n`);
-  const tauri = JSON.parse(readText(tauriPath));
-  tauri.version = next;
-  writeText(tauriPath, `${JSON.stringify(tauri, null, 2)}\n`);
+  sync(next);
 
   const date = new Date().toISOString().slice(0, 10);
   const changelog = readText(changelogPath);
@@ -85,6 +120,14 @@ function bump(kind) {
   check();
 }
 
+/* ─────────────────── syncFromVersion ─────────────────── */
+function syncFromVersion() {
+  const version = currentVersion();
+  sync(version);
+  check();
+  console.log(`manifestler eşitlendi: ${version}`);
+}
+
 /* ─────────────────── main ─────────────────── */
 function main() {
   const [flag, value] = process.argv.slice(2);
@@ -92,11 +135,15 @@ function main() {
     check();
     return;
   }
+  if (flag === '--sync') {
+    syncFromVersion();
+    return;
+  }
   if (flag === '--bump') {
     bump(value);
     return;
   }
-  console.log('kullanım: node scripts/version.mjs --check | --bump major|minor|patch');
+  console.log('kullanım: node scripts/version.mjs --check | --sync | --bump major|minor|patch');
   process.exitCode = 2;
 }
 

@@ -66,6 +66,13 @@ export function styleCss(style: Style): string {
   return `style-${style.toLowerCase()}`;
 }
 
+/* ─────────────────── luckShare ─────────────────── */
+export function luckShare(price: number, collectorRank: number): string {
+  const collector = 1 + collectorRank * 0.2;
+  const share = Math.min(price / 2000, 0.3) * collector;
+  return `+${(share * 100).toFixed(1)}%`;
+}
+
 /* ─────────────────── rarityIndex ─────────────────── */
 export function rarityIndex(rarity: Rarity): number {
   return rarityOrder.indexOf(rarity);

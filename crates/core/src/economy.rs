@@ -56,7 +56,20 @@ impl<'de> Deserialize<'de> for Money {
     }
 }
 
+pub const ROLLS_PER_STAGE: u64 = 25;
+pub const MAX_STAGE: u32 = 4;
+
+/* ─────────────────── stage_for_rolls ─────────────────── */
+pub fn stage_for_rolls(rolls: u64) -> u32 {
+    (rolls / ROLLS_PER_STAGE) as u32
+}
+
+/* ─────────────────── max_rarity_tier ─────────────────── */
+pub fn max_rarity_tier(stage: u32) -> u32 {
+    (3 + stage.min(MAX_STAGE)).min(7)
+}
+
 /* ─────────────────── roll_cost ─────────────────── */
 pub fn roll_cost(stage: u32) -> Money {
-    Money::from_i64(1 + stage as i64 * 3)
+    Money::from_i64(1 + stage as i64 * 2)
 }

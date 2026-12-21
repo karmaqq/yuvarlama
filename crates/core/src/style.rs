@@ -79,14 +79,14 @@ impl Style {
 
     fn base_weight(self) -> f64 {
         match self {
-            Style::Italic => 26.0,
-            Style::Bold => 22.0,
-            Style::Underline => 16.0,
-            Style::Strikethrough => 10.0,
-            Style::Rainbow => 0.02,
-            Style::Celestial => 0.004,
-            Style::Neon => 0.012,
-            Style::Glitch => 0.008,
+            Style::Italic => 46.0,
+            Style::Bold => 32.0,
+            Style::Underline => 3.0,
+            Style::Strikethrough => 1.2,
+            Style::Rainbow => 0.0015,
+            Style::Celestial => 0.0003,
+            Style::Neon => 0.0009,
+            Style::Glitch => 0.0006,
         }
     }
 
