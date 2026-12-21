@@ -20,20 +20,23 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
-          cache-dependency-path: apps/desktop/package-lock.json
+          cache-dependency-path: |
+            apps/desktop/package-lock.json
+            apps/desktop/frontend/package-lock.json
 
       - uses: dtolnay/rust-toolchain@stable
 
       - uses: Swatinem/rust-cache@v2
 
-      - name: WebView2 çalışma zamanı
-        run: choco install webview2runtime -y --no-progress
+      - name: Tauri bağımlılıkları
+        run: npm ci
+        working-directory: apps/desktop
 
       - name: Frontend bağımlılıkları
         run: npm ci
-        working-directory: apps/desktop
+        working-directory: apps/desktop/frontend
 
       - name: Sürüm tutarlılığı
         run: node scripts/version.mjs --check

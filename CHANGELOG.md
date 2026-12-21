@@ -13,6 +13,12 @@ Tüm önemli değişiklikler bu dosyada kaydedilir. Biçim: [Keep a Changelog](h
 - Yetenek kilitlerinin açılma koşulları kutuların ortasında görünüyor.
 - Ekonomi kuralları değiştiği için eski kayıtlar sıfırlanıyor (`SAVE_VERSION = 5`).
 
+## [0.1.2] - 2026-12-21
+
+- Windows yayın akışındaki başarısız WebView2 kurulum adımı kaldırıldı.
+- Frontend bağımlılıkları artık workflow'da ayrıca kuruluyor.
+- Node sürümü 24'e yükseltildi; önceki sürümlerde yayın adımına ulaşılamadı.
+
 <!-- SÜRÜMLER -->
 
 ## [0.1.0] - 2026-12-21

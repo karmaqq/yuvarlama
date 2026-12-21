@@ -3940,7 +3940,7 @@ dependencies = [
 
 [[package]]
 name = "yuvarlama-core"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "rand",
  "rand_chacha",
@@ -3949,14 +3949,14 @@ dependencies = [
 
 [[package]]
 name = "yuvarlama-delta"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "bsdiff",
 ]
 
 [[package]]
 name = "yuvarlama-desktop"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -3969,7 +3969,7 @@ dependencies = [
 
 [[package]]
 name = "yuvarlama-net"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -3978,7 +3978,7 @@ dependencies = [
 
 [[package]]
 name = "yuvarlama-runtime"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "rand",
  "rand_chacha",
@@ -3990,7 +3990,7 @@ dependencies = [
 
 [[package]]
 name = "yuvarlama-state"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "serde",
  "serde_json",
