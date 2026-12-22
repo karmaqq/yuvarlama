@@ -1,8 +1,0 @@
-[package]
-name = "yuvarlama-delta"
-version.workspace = true
-edition.workspace = true
-license.workspace = true
-
-[dependencies]
-bsdiff.workspace = true

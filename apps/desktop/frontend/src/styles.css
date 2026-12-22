@@ -758,3 +758,77 @@ button { cursor: pointer; }
   .auto-sell-button { width: 100%; }
   .auto-sell-modal { width: min(560px, calc(100vw - 56px)); }
 }
+/* ─────────────────── Fusion grid ─────────────────── */
+.fusion-target-row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+}
+.fusion-target-slot {
+  width: 96px;
+  height: 96px;
+  border-radius: 999px;
+  border: 2px solid var(--line);
+  background: radial-gradient(circle at 30% 30%, rgba(200,255,77,0.12), rgba(10,15,13,0.9));
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 10px;
+  box-shadow: 0 0 0 4px rgba(200,255,77,0.04), 0 10px 30px rgba(0,0,0,0.25);
+}
+.fusion-target-slot strong, .fusion-target-slot span { font-size: 15px; font-weight: 700; }
+.fusion-target-slot .slot-empty { color: var(--muted); letter-spacing: 0.14em; }
+.fusion-target-meta { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.fusion-target-meta strong { font-size: 20px; }
+.fusion-target-meta small { color: var(--muted); font-size: 11px; }
+
+.fodder-grid {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  padding-right: 2px;
+}
+.fodder-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 92px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(15, 23, 20, 0.8);
+  color: var(--text);
+  text-align: left;
+  transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+.fodder-card:hover:not(.blocked) { transform: translateY(-1px); border-color: rgba(200,255,77,0.35); }
+.fodder-card.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px rgba(200,255,77,0.2) inset, 0 8px 24px rgba(0,0,0,0.2);
+}
+.fodder-card.is-target { border-color: rgba(255,255,255,0.35); }
+.fodder-card.blocked { opacity: 0.58; }
+.fodder-name { font-size: 16px; font-weight: 700; word-break: break-word; }
+.fodder-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; margin-top: auto; }
+.fodder-meta strong { color: var(--gold); font-size: 12px; font-variant-numeric: tabular-nums; }
+.fodder-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 3px 6px;
+  border-radius: 999px;
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  color: #08100b;
+  background: var(--gold);
+}
+.fodder-badge.target { background: var(--accent); }
+.price-filter-head strong { margin-left: auto; }

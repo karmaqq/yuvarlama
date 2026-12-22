@@ -1,6 +1,6 @@
-/* ═══════════════════════════════════════════════════════════════════════════ */
-/*                          OYUN ÇALIŞMA ZAMANI                             */
-/* ═══════════════════════════════════════════════════════════════════════════ */
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+/*                          OYUN Ã‡ALIÅMA ZAMANI                             */
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 
 use rand::{rngs::StdRng, Rng, SeedableRng};
 use serde::{Deserialize, Serialize};
@@ -8,12 +8,12 @@ use std::{
     path::PathBuf,
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
-use yuvarlama_core::{
+use rollid_core::{
     economy, fusion, generator, skill, valuation, FusionMode, Money, NameRecord, Player, Rarity,
 };
 
 pub const TRANSMUTE_COUNT: usize = 25;
-const SAVE_VERSION: u8 = 5;
+const SAVE_VERSION: u8 = 6;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct SaveData {
@@ -129,18 +129,22 @@ pub struct Game {
     last_tick: Instant,
     last_income: Instant,
     reveal_until: Option<Instant>,
+    pending_auto_sell: bool,
 }
 
 impl Game {
-    /* ─────────────────── load ─────────────────── */
+    /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ load â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
     pub fn load(path: PathBuf) -> Self {
         let seed = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default()
             .as_nanos() as u64;
-        let mut save: SaveData = yuvarlama_state::load_or_default(&path);
+        let mut save: SaveData = rollid_state::load_or_default(&path);
         if save.version != SAVE_VERSION {
             save = SaveData::default();
+        }
+        if save.player.auto_sell_price < 20 {
+            save.player.auto_sell_price = 20;
         }
         Game {
             save,
@@ -149,10 +153,11 @@ impl Game {
             last_tick: Instant::now(),
             last_income: Instant::now(),
             reveal_until: None,
+            pending_auto_sell: false,
         }
     }
 
-    /* ─────────────────── snapshot ─────────────────── */
+    /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ snapshot â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
     pub fn snapshot(&self) -> Snapshot {
         let equipped_value = self.equipped_value();
         let record_count = self.save.records.len();
@@ -188,8 +193,8 @@ impl Game {
             })
             .collect();
 
-        let autoroll = skill::rank(&self.save.player, "autoroll") > 0
-            && self.save.player.autoroll_enabled;
+        let autoroll_unlocked = skill::rank(&self.save.player, "autoroll") > 0;
+        let autoroll = autoroll_unlocked && self.save.player.autoroll_enabled;
 
         Snapshot {
             player: self.save.player.clone(),
@@ -200,7 +205,7 @@ impl Game {
                 fusion: record_count >= 8,
                 skills: self.save.player.rolls >= 3,
                 transmute: skill::rank(&self.save.player, "transmute") > 0,
-                autoroll,
+                autoroll: autoroll_unlocked,
             },
             rarity_counts,
             interval_ms: skill::interval_ms(&self.save.player).max(skill::reveal_ms(&self.save.player)),
@@ -221,7 +226,7 @@ impl Game {
         }
     }
 
-    /* ─────────────────── tick_due ─────────────────── */
+    /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ tick_due â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
     pub fn tick_due(&mut self) -> Vec<GameEvent> {
         let mut events = Vec::new();
         let rate = skill::income_rate(&self.save.player);
@@ -244,13 +249,17 @@ impl Game {
                 self.roll(&mut events);
             }
         }
+        if self.pending_auto_sell && !self.reveal_until.map_or(false, |until| Instant::now() < until) {
+            self.auto_sell(&mut events);
+            self.pending_auto_sell = false;
+        }
         if !events.is_empty() {
             self.persist();
         }
         events
     }
 
-    /* ─────────────────── apply ─────────────────── */
+    /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ apply â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
     pub fn apply(&mut self, command: ClientCommand) -> Vec<GameEvent> {
         let mut events = Vec::new();
         match command {
@@ -284,7 +293,7 @@ impl Game {
             .fold(Money::default(), |total, record| total.add(record.price))
     }
 
-    /* ─────────────────── roll ─────────────────── */
+    /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ roll â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
     fn roll(&mut self, events: &mut Vec<GameEvent>) {
         if self.reveal_until.map_or(false, |until| Instant::now() < until) {
             return;
@@ -292,9 +301,17 @@ impl Game {
         let luck = skill::luck_bonus(&self.save.player, self.equipped_value());
         let focus = skill::focus(&self.save.player);
         let pity = self.save.player.pity;
+        let pity_threshold = skill::pity_threshold(&self.save.player);
         let reveal_ms = skill::reveal_ms(&self.save.player);
         let stage = economy::stage_for_rolls(self.save.player.rolls);
         let cost = economy::roll_cost(stage);
+
+        if self.save.player.money.value() < cost.value() {
+            events.push(GameEvent::Error {
+                message: "Kasa boÅŸ. Bir isim sat.".into(),
+            });
+            return;
+        }
 
         let capacity = skill::vault_capacity(&self.save.player);
         while self.save.records.len() >= capacity {
@@ -324,15 +341,15 @@ impl Game {
         }
 
         let player = &mut self.save.player;
-
         if !player.money.spend(cost) {
             events.push(GameEvent::Error {
-                message: "Kasa boş. Bir isim sat.".into(),
+                message: "Kasa boÅŸ. Bir isim sat.".into(),
             });
             return;
         }
 
-        let (name, rarity, style) = generator::generate(&mut self.rng, luck, focus, pity, stage);
+        let (name, rarity, style) =
+            generator::generate(&mut self.rng, luck, focus, pity, pity_threshold, stage);
         let price = valuation::evaluate(&name, rarity, style);
         let record = NameRecord {
             id: self.save.next_id,
@@ -347,13 +364,13 @@ impl Game {
         self.save.next_id += 1;
         self.save.records.push(record.clone());
 
-        player.stage = economy::stage_for_rolls(player.rolls);
         if rarity.tier() >= 3 {
             player.pity = 0;
         } else {
             player.pity += 1;
         }
         player.rolls += 1;
+        player.stage = economy::stage_for_rolls(player.rolls);
         if price > player.best_value {
             player.best_value = price;
         }
@@ -366,10 +383,20 @@ impl Game {
             reveal_ms,
         });
         self.reveal_until = Some(Instant::now() + Duration::from_millis(reveal_ms));
-        self.auto_sell(events);
+        self.queue_auto_sell(events);
     }
 
-    /* ─────────────────── sell_indices ─────────────────── */
+    /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ queue_auto_sell â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    fn queue_auto_sell(&mut self, events: &mut Vec<GameEvent>) {
+        if self.reveal_until.map_or(false, |until| Instant::now() < until) {
+            self.pending_auto_sell = true;
+            return;
+        }
+        self.auto_sell(events);
+        self.pending_auto_sell = false;
+    }
+
+    /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ sell_indices â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
     fn sell_indices(&mut self, mut indices: Vec<usize>) -> (u32, i64) {
         indices.sort_unstable_by(|a, b| b.cmp(a));
         indices.dedup();
@@ -394,11 +421,11 @@ impl Game {
 
     fn sell(&mut self, id: u64, events: &mut Vec<GameEvent>) {
         let Some(index) = self.save.records.iter().position(|record| record.id == id) else {
-            events.push(GameEvent::Error { message: "İsim bulunamadı.".into() });
+            events.push(GameEvent::Error { message: "Ä°sim bulunamadÄ±.".into() });
             return;
         };
         if self.save.records[index].equipped {
-            events.push(GameEvent::Error { message: "Kuşanılan isim satılamaz.".into() });
+            events.push(GameEvent::Error { message: "KuÅŸanÄ±lan isim satÄ±lamaz.".into() });
             return;
         }
         let (count, gained) = self.sell_indices(vec![index]);
@@ -482,7 +509,7 @@ impl Game {
         });
     }
 
-    /* ─────────────────── equip ─────────────────── */
+    /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ equip â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
     fn equip(&mut self, id: Option<u64>, events: &mut Vec<GameEvent>) {
         let Some(wanted) = id else {
             for record in &mut self.save.records {
@@ -494,7 +521,7 @@ impl Game {
         };
 
         let Some(index) = self.save.records.iter().position(|record| record.id == wanted) else {
-            events.push(GameEvent::Error { message: "İsim bulunamadı.".into() });
+            events.push(GameEvent::Error { message: "Ä°sim bulunamadÄ±.".into() });
             return;
         };
 
@@ -506,7 +533,7 @@ impl Game {
         } else {
             let equipped_count = self.save.records.iter().filter(|record| record.equipped).count() as u8;
             if equipped_count >= skill::equip_slots(&self.save.player) {
-                events.push(GameEvent::Error { message: "Kuşanma slotu dolu. Yetenek ağacından artır.".into() });
+                events.push(GameEvent::Error { message: "KuÅŸanma slotu dolu. Yetenek aÄŸacÄ±ndan artÄ±r.".into() });
                 return;
             }
             self.save.records[index].equipped = true;
@@ -532,15 +559,15 @@ impl Game {
         events.push(GameEvent::Equipped { id: None, luck });
     }
 
-    /* ─────────────────── buy_skill ─────────────────── */
+    /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ buy_skill â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
     fn buy_skill(&mut self, id: &str, events: &mut Vec<GameEvent>) {
         let Some(def) = skill::all().into_iter().find(|def| def.id == id) else {
-            events.push(GameEvent::Error { message: "Yetenek bulunamadı.".into() });
+            events.push(GameEvent::Error { message: "Yetenek bulunamadÄ±.".into() });
             return;
         };
         if !skill::requirement_met(id, &self.save.player, self.save.records.len()) {
             events.push(GameEvent::Notice {
-                message: format!("{} henüz kilitli: {}", def.name, def.requirement),
+                message: format!("{} henÃ¼z kilitli: {}", def.name, def.requirement),
             });
             return;
         }
@@ -552,7 +579,7 @@ impl Game {
         let cost = skill::upgrade_cost(&def, current);
         let player = &mut self.save.player;
         if !player.money.spend(cost) {
-            events.push(GameEvent::Error { message: "Bu yükseltme için para yok.".into() });
+            events.push(GameEvent::Error { message: "Bu yÃ¼kseltme iÃ§in para yok.".into() });
             return;
         }
         player.skills.insert(id.to_string(), current + 1);
@@ -564,14 +591,14 @@ impl Game {
         });
     }
 
-    /* ─────────────────── fuse ─────────────────── */
+    /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ fuse â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
     fn fuse(&mut self, target_id: u64, sacrifices: Vec<u64>, mode: FusionMode, events: &mut Vec<GameEvent>) {
         let Some(target_index) = self.save.records.iter().position(|r| r.id == target_id) else {
-            events.push(GameEvent::Error { message: "Hedef isim bulunamadı.".into() });
+            events.push(GameEvent::Error { message: "Hedef isim bulunamadÄ±.".into() });
             return;
         };
         if self.save.records[target_index].equipped {
-            events.push(GameEvent::Error { message: "Kuşanılan isim füzyona giremez.".into() });
+            events.push(GameEvent::Error { message: "KuÅŸanÄ±lan isim fÃ¼zyona giremez.".into() });
             return;
         }
         let mut unique: Vec<u64> = sacrifices;
@@ -615,10 +642,10 @@ impl Game {
         });
     }
 
-    /* ─────────────────── transmute ─────────────────── */
+    /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ transmute â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
     fn transmute(&mut self, rarity: Rarity, events: &mut Vec<GameEvent>) {
         if skill::rank(&self.save.player, "transmute") == 0 {
-            events.push(GameEvent::Notice { message: "Yıldız Toplayıcı yeteneği kilitli.".into() });
+            events.push(GameEvent::Notice { message: "YÄ±ldÄ±z ToplayÄ±cÄ± yeteneÄŸi kilitli.".into() });
             return;
         }
         let mut positions: Vec<usize> = self
@@ -644,8 +671,10 @@ impl Game {
         let luck = skill::luck_bonus(&self.save.player, self.equipped_value());
         let focus = skill::focus(&self.save.player);
         let pity = self.save.player.pity;
+        let pity_threshold = skill::pity_threshold(&self.save.player);
         let stage = economy::stage_for_rolls(self.save.player.rolls);
-        let (name, _, style) = generator::generate(&mut self.rng, luck, focus, pity, stage);
+        let (name, _, style) =
+            generator::generate(&mut self.rng, luck, focus, pity, pity_threshold, stage);
         let upgraded = rarity.next();
         let price = valuation::evaluate(&name, upgraded, style);
         let record = NameRecord {
@@ -668,7 +697,7 @@ impl Game {
         });
     }
 
-    /* ─────────────────── configure_auto_sell ─────────────────── */
+    /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ configure_auto_sell â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
     fn configure_auto_sell(
         &mut self,
         enabled: bool,
@@ -676,51 +705,52 @@ impl Game {
         max_price: i64,
         events: &mut Vec<GameEvent>,
     ) {
-        let max_price = max_price.clamp(100, 1_000_000_000);
+        let max_price = max_price.clamp(20, 1_000_000_000);
         self.save.player.auto_sell_enabled = enabled;
         self.save.player.auto_sell_ranks = ranks;
         self.save.player.auto_sell_price = max_price;
         events.push(GameEvent::Notice {
             message: if enabled {
-                format!("Otomatik satış açıldı: {} altı.", max_price)
+                format!("Otomatik satÄ±ÅŸ aÃ§Ä±ldÄ±: {} altÄ±.", max_price)
             } else {
-                "Otomatik satış kapalı.".into()
+                "Otomatik satÄ±ÅŸ kapalÄ±.".into()
             },
         });
         if enabled {
-            self.auto_sell(events);
+            self.queue_auto_sell(events);
         }
     }
 
-    /* ─────────────────── set_autoroll ─────────────────── */
+    /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ set_autoroll â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
     fn set_autoroll(&mut self, enabled: bool, events: &mut Vec<GameEvent>) {
         if enabled && skill::rank(&self.save.player, "autoroll") == 0 {
             events.push(GameEvent::Notice {
-                message: "Otomatik Roll yeteneği kilitli.".into(),
+                message: "Otomatik Roll yeteneÄŸi kilitli.".into(),
             });
             return;
         }
         self.save.player.autoroll_enabled = enabled;
         events.push(GameEvent::Notice {
             message: if enabled {
-                "Otomatik roll açıldı.".into()
+                "Otomatik roll aÃ§Ä±ldÄ±.".into()
             } else {
-                "Otomatik roll kapalı.".into()
+                "Otomatik roll kapalÄ±.".into()
             },
         });
     }
 
     fn persist(&self) {
-        if let Err(error) = yuvarlama_state::save(&self.path, &self.save) {
-            eprintln!("Kayıt yazılamadı: {error}");
+        if let Err(error) = rollid_state::save(&self.path, &self.save) {
+            eprintln!("KayÄ±t yazÄ±lamadÄ±: {error}");
         }
     }
 }
 
-/* ─────────────────── now_secs ─────────────────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ now_secs â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 fn now_secs() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
         .as_secs()
 }
+

@@ -1,5 +1,5 @@
 {
-  "name": "yuvarlama-ui",
+  "name": "rollid-ui",
   "private": true,
   "version": "0.1.3",
   "type": "module",
@@ -21,3 +21,4 @@
     "vite": "^6.2.0"
   }
 }
+

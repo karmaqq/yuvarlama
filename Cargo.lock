@@ -161,12 +161,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "bsdiff"
-version = "0.2.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b6709158fe6ca66c1f32eb27b4ae5997c67b0df350ae185831233af3e7a91213"
-
-[[package]]
 name = "bumpalo"
 version = "3.20.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2299,6 +2293,47 @@ dependencies = [
 ]
 
 [[package]]
+name = "rollid-core"
+version = "0.1.3"
+dependencies = [
+ "rand",
+ "rand_chacha",
+ "serde",
+]
+
+[[package]]
+name = "rollid-desktop"
+version = "0.1.3"
+dependencies = [
+ "rollid-runtime",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tokio",
+]
+
+[[package]]
+name = "rollid-runtime"
+version = "0.1.3"
+dependencies = [
+ "rand",
+ "rand_chacha",
+ "rollid-core",
+ "rollid-state",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "rollid-state"
+version = "0.1.3"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "rustc-hash"
 version = "2.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3936,64 +3971,6 @@ dependencies = [
  "quote",
  "syn 3.0.10",
  "synstructure",
-]
-
-[[package]]
-name = "yuvarlama-core"
-version = "0.1.3"
-dependencies = [
- "rand",
- "rand_chacha",
- "serde",
-]
-
-[[package]]
-name = "yuvarlama-delta"
-version = "0.1.3"
-dependencies = [
- "bsdiff",
-]
-
-[[package]]
-name = "yuvarlama-desktop"
-version = "0.1.3"
-dependencies = [
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "tokio",
- "yuvarlama-net",
- "yuvarlama-runtime",
-]
-
-[[package]]
-name = "yuvarlama-net"
-version = "0.1.3"
-dependencies = [
- "serde",
- "serde_json",
- "yuvarlama-runtime",
-]
-
-[[package]]
-name = "yuvarlama-runtime"
-version = "0.1.3"
-dependencies = [
- "rand",
- "rand_chacha",
- "serde",
- "serde_json",
- "yuvarlama-core",
- "yuvarlama-state",
-]
-
-[[package]]
-name = "yuvarlama-state"
-version = "0.1.3"
-dependencies = [
- "serde",
- "serde_json",
 ]
 
 [[package]]

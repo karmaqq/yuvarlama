@@ -6,5 +6,5 @@
 
 /* ─────────────────── main ─────────────────── */
 fn main() {
-    yuvarlama_desktop_lib::run();
+    rollid_desktop_lib::run();
 }

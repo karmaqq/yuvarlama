@@ -71,14 +71,14 @@ impl Rarity {
 
     pub fn value_multiplier(self) -> f64 {
         match self {
-            Rarity::Common => 1.0,
-            Rarity::Uncommon => 1.5,
-            Rarity::Rare => 2.5,
-            Rarity::Epic => 4.0,
+            Rarity::Common => 0.7,
+            Rarity::Uncommon => 1.1,
+            Rarity::Rare => 2.0,
+            Rarity::Epic => 3.8,
             Rarity::Legendary => 7.0,
-            Rarity::Mythic => 12.0,
-            Rarity::Divine => 20.0,
-            Rarity::Ancient => 35.0,
+            Rarity::Mythic => 13.0,
+            Rarity::Divine => 28.0,
+            Rarity::Ancient => 55.0,
         }
     }
 
@@ -110,7 +110,14 @@ impl Rarity {
 }
 
 /* ─────────────────── roll ─────────────────── */
-pub fn roll(luck: f64, focus: f64, pity: u32, stage: u32, rng: &mut impl Rng) -> Rarity {
+pub fn roll(
+    luck: f64,
+    focus: f64,
+    pity: u32,
+    pity_threshold: u32,
+    stage: u32,
+    rng: &mut impl Rng,
+) -> Rarity {
     let cap = crate::economy::max_rarity_tier(stage);
     let mut weights = Vec::with_capacity(8);
     for rarity in Rarity::ALL {
@@ -125,7 +132,8 @@ pub fn roll(luck: f64, focus: f64, pity: u32, stage: u32, rng: &mut impl Rng) ->
             weight *= 1.0 + luck * lift * 1.8 + focus * lift * 1.4;
         }
         if tier >= 2.0 && pity > 0 {
-            weight *= 1.0 + (pity as f64 / 25.0) * (tier - 1.0) * 1.2;
+            let threshold = pity_threshold.max(1) as f64;
+            weight *= 1.0 + (pity as f64 / threshold) * (tier - 1.0) * 1.2;
         }
         weights.push(weight.max(0.00001));
     }

@@ -1,13 +1,14 @@
 [package]
-name = "yuvarlama-runtime"
+name = "rollid-runtime"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [dependencies]
-yuvarlama-core = { path = "../core" }
-yuvarlama-state = { path = "../state" }
+rollid-core = { path = "../core" }
+rollid-state = { path = "../state" }
 serde.workspace = true
 serde_json.workspace = true
 rand.workspace = true
 rand_chacha.workspace = true
+

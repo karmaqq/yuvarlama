@@ -1,11 +1,10 @@
-/* ═══════════════════════════════════════════════════════════════════════════ */
+﻿/* ═══════════════════════════════════════════════════════════════════════════ */
 /*                          ANA UYGULAMA                                    */
 /* ═══════════════════════════════════════════════════════════════════════════ */
 
 import { useCallback, useEffect, useState } from 'react';
-import { getSnapshot, isDemoMode, listenEvents, sendCommand } from './api';
+import { getSnapshot, listenEvents, sendCommand } from './api';
 import { playRaritySound } from './audio';
-import { demoIncome } from './demo';
 import { money, rarityCss, rarityLabel, rarityOrder } from './format';
 import { FusionPanel } from './components/FusionPanel';
 import { RegistryPanel } from './components/RegistryPanel';
@@ -17,9 +16,9 @@ type Tab = 'stage' | 'registry' | 'fusion' | 'skills';
 
 const tabs: Array<{ id: Tab; label: string; icon: string }> = [
   { id: 'stage', label: 'Roll Sahnesi', icon: '🎲' },
-  { id: 'registry', label: 'Kayıt Defteri', icon: '📒' },
-  { id: 'skills', label: 'Yetenek Ağacı', icon: '🌳' },
-  { id: 'fusion', label: 'Füzyon', icon: '🧪' },
+  { id: 'registry', label: 'Kayıt Defteri', icon: '📜' },
+  { id: 'skills', label: 'Yetenek Ağacı', icon: '⚡' },
+  { id: 'fusion', label: 'Füzyon', icon: '✦' },
 ];
 
 let floatId = 0;
@@ -38,7 +37,7 @@ function isTabOpen(tab: Tab, snapshot: Snapshot): boolean {
   }
 }
 
-const priceStops = [100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000];
+const priceStops = [20, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000];
 
 export default function App() {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
@@ -126,30 +125,6 @@ export default function App() {
     setTab('stage');
   }, [snapshot, tab]);
 
-  useEffect(() => {
-    if (!isDemoMode() || !snapshot || snapshot.income_rate <= 0) {
-      return;
-    }
-    const timer = window.setInterval(() => {
-      for (const event of demoIncome()) {
-        showIncome(event);
-      }
-      void refresh();
-    }, 4000);
-    return () => window.clearInterval(timer);
-  }, [snapshot?.income_rate, refresh, showIncome]);
-
-  useEffect(() => {
-    if (!snapshot?.autoroll || !isDemoMode()) {
-      return;
-    }
-    const timer = window.setInterval(
-      () => void act({ kind: 'roll' }),
-      snapshot.interval_ms + 80,
-    );
-    return () => window.clearInterval(timer);
-  }, [snapshot?.autoroll, snapshot?.interval_ms, act]);
-
   const setAutoSell = useCallback(
     (patch: { enabled?: boolean; ranks?: Rarity[]; maxPrice?: number }) => {
       if (!snapshot) {
@@ -166,11 +141,11 @@ export default function App() {
   );
 
   if (!snapshot) {
-    return <div className="loading">Yükleniyor…</div>;
+    return <div className="loading">Yükleniyor...</div>;
   }
 
   const autorollSkill = snapshot.skills.find((skill) => skill.id === 'autoroll');
-  const autorollUnlocked = Boolean(autorollSkill && autorollSkill.unlocked);
+  const autorollUnlocked = (autorollSkill?.rank ?? 0) > 0;
   const autoSellCount = snapshot.auto_sell_ranks.length;
   const nearestStop = priceStops.reduce((best, stop) =>
     Math.abs(stop - snapshot.auto_sell_price) < Math.abs(best - snapshot.auto_sell_price) ? stop : best,
@@ -182,7 +157,7 @@ export default function App() {
         <div className="brand">
           <span className="brand-mark">@</span>
           <div>
-            <h1>YUVARLAMA</h1>
+            <h1>ROLLID</h1>
             <p>İsim Avı</p>
           </div>
         </div>
@@ -233,7 +208,7 @@ export default function App() {
 
       <footer className="control-bar">
         <div className="balance-box">
-          <span className="wallet-coin">🪙</span>
+          <span className="wallet-coin">◈</span>
           <div className="balance-copy">
             <small>BAKİYE</small>
             <strong>{money(snapshot.player.money)}</strong>
@@ -252,10 +227,10 @@ export default function App() {
             onClick={() => void act({ kind: 'roll' })}
             disabled={!revealed || snapshot.player.money < snapshot.roll_cost}
           >
-            <span className="roll-button-icon">⟳</span>
+            <span className="roll-button-icon">🎲</span>
             <span>
-              <strong>{revealed ? 'ROLL AT' : 'OLUŞUYOR…'}</strong>
-              <small>🪙 {money(snapshot.roll_cost)}</small>
+              <strong>{revealed ? 'ROLL AT' : 'OLUŞUYOR...'}</strong>
+              <small>◈ {money(snapshot.roll_cost)}</small>
             </span>
           </button>
           {autorollUnlocked && (
@@ -276,11 +251,11 @@ export default function App() {
             className={snapshot.auto_sell_enabled ? 'auto-sell-button active' : 'auto-sell-button'}
             onClick={() => setSellOpen((value) => !value)}
           >
-            <span>🧹</span>
+            <span>⚙</span>
             <span>
               <strong>Otomatik Satış</strong>
               <small>
-                {snapshot.auto_sell_enabled ? `${autoSellCount} rank • ${money(snapshot.auto_sell_price)} altı` : 'Kapalı'}
+                {snapshot.auto_sell_enabled ? `${autoSellCount} rank · ${money(snapshot.auto_sell_price)} altı` : 'Kapalı'}
               </small>
             </span>
           </button>
@@ -296,7 +271,6 @@ export default function App() {
                 <div className="modal-head">
                   <div>
                     <h3>Otomatik Satış</h3>
-                    <p>Seçili ranklar fiyat sınırının altındaysa anında satılır.</p>
                   </div>
                   <button
                     type="button"
@@ -330,8 +304,8 @@ export default function App() {
 
                 <div className="price-filter">
                   <div className="price-filter-head">
-                    <span>FİYAT SINIRI</span>
-                    <strong>{money(snapshot.auto_sell_price)} altı</strong>
+                    <span />
+                    <strong>{money(snapshot.auto_sell_price)}</strong>
                   </div>
                   <input
                     className="price-range"
@@ -342,13 +316,6 @@ export default function App() {
                     value={priceStops.indexOf(nearestStop)}
                     onChange={(event) => setAutoSell({ maxPrice: priceStops[Number(event.target.value)] ?? 100 })}
                   />
-                  <div className="price-stops">
-                    {priceStops.map((stop) => (
-                      <span key={stop} className={stop === nearestStop ? 'active' : ''}>
-                        {money(stop)}
-                      </span>
-                    ))}
-                  </div>
                 </div>
               </div>
             </>

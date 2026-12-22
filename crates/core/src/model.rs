@@ -38,7 +38,7 @@ pub struct Player {
 
 /* ─────────────────── default_auto_sell_price ─────────────────── */
 fn default_auto_sell_price() -> i64 {
-    100
+    20
 }
 
 impl Default for Player {

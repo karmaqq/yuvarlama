@@ -93,10 +93,20 @@ pub fn all() -> Vec<SkillDef> {
             id: "income".into(),
             name: "Akış".into(),
             icon: "💰".into(),
-            description: "Pasif +1 / 4 sn".into(),
+            description: "Pasif +2 / 4 sn".into(),
             requirement: "10 roll".into(),
             max: 5,
-            base_cost: 90,
+            base_cost: 180,
+            milestone: false,
+        },
+        SkillDef {
+            id: "fortune".into(),
+            name: "Kasa Akışı".into(),
+            icon: "🏦".into(),
+            description: "Pasif +1 / 4 sn".into(),
+            requirement: "20 roll".into(),
+            max: 5,
+            base_cost: 120,
             milestone: false,
         },
         SkillDef {
@@ -169,7 +179,7 @@ pub fn vault_capacity(player: &Player) -> usize {
 }
 
 pub fn income_rate(player: &Player) -> i64 {
-    rank(player, "income") as i64
+    rank(player, "income") as i64 * 2 + rank(player, "fortune") as i64
 }
 
 pub fn luck_bonus(player: &Player, equipped_value: Money) -> f64 {
@@ -200,7 +210,7 @@ pub fn equip_slots(player: &Player) -> u8 {
 }
 
 pub fn upgrade_cost(def: &SkillDef, current: u8) -> Money {
-    Money::from_i64(def.base_cost * (current as i64 + 1).pow(2))
+    Money::from_i64(def.base_cost * 3 * (current as i64 + 1).pow(2))
 }
 
 /* ─────────────────── requirement_met ─────────────────── */
@@ -211,6 +221,7 @@ pub fn requirement_met(id: &str, player: &Player, record_count: usize) -> bool {
         "vault" => record_count >= 5,
         "autoroll" => player.rolls >= 15,
         "fast_hands" => rank(player, "autoroll") > 0,
+        "fortune" => player.rolls >= 20,
         "fusion_master" => record_count >= 8,
         "transmute" => record_count >= 15,
         _ => true,

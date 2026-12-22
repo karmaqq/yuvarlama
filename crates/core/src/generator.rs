@@ -14,9 +14,10 @@ pub fn generate(
     luck: f64,
     focus: f64,
     pity: u32,
+    pity_threshold: u32,
     stage: u32,
 ) -> (String, Rarity, Style) {
-    let rarity = rarity::roll(luck, focus, pity, stage, rng);
+    let rarity = rarity::roll(luck, focus, pity, pity_threshold, stage, rng);
     let selection = style::roll(rarity, luck, rng);
 
     let length = if rng.gen_bool(0.06) {

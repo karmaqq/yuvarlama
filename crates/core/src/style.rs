@@ -70,10 +70,10 @@ impl Style {
             Style::Bold => 1.0,
             Style::Underline => 1.0,
             Style::Strikethrough => 1.0,
-            Style::Rainbow => 2.0,
-            Style::Celestial => 3.0,
-            Style::Neon => 2.0,
-            Style::Glitch => 2.0,
+            Style::Rainbow => 3.0,
+            Style::Celestial => 5.0,
+            Style::Neon => 3.5,
+            Style::Glitch => 3.5,
         }
     }
 
