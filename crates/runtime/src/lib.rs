@@ -49,7 +49,8 @@ pub enum ClientCommand {
     BuySkill { id: String },
     Fuse { target: u64, sacrifices: Vec<u64>, mode: FusionMode },
     Transmute { rarity: Rarity },
-    SetAutoSell { rarity: Option<Rarity> },
+    ConfigureAutoSell { enabled: bool, ranks: Vec<Rarity>, max_price: i64 },
+    SetAutoroll { enabled: bool },
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -89,7 +90,6 @@ pub struct Unlocks {
     pub skills: bool,
     pub transmute: bool,
     pub autoroll: bool,
-    pub autosell: bool,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -115,10 +115,11 @@ pub struct Snapshot {
     pub roll_cost: i64,
     pub equipped_value: i64,
     pub equip_slots: u8,
-    pub auto_sell_threshold: Option<Rarity>,
+    pub auto_sell_enabled: bool,
+    pub auto_sell_ranks: Vec<Rarity>,
+    pub auto_sell_price: i64,
     pub transmute_cost: usize,
     pub autoroll: bool,
-    pub autosell: bool,
 }
 
 pub struct Game {
@@ -187,8 +188,8 @@ impl Game {
             })
             .collect();
 
-        let autoroll = skill::rank(&self.save.player, "autoroll") > 0;
-        let autosell = skill::rank(&self.save.player, "autosell") > 0;
+        let autoroll = skill::rank(&self.save.player, "autoroll") > 0
+            && self.save.player.autoroll_enabled;
 
         Snapshot {
             player: self.save.player.clone(),
@@ -200,7 +201,6 @@ impl Game {
                 skills: self.save.player.rolls >= 3,
                 transmute: skill::rank(&self.save.player, "transmute") > 0,
                 autoroll,
-                autosell,
             },
             rarity_counts,
             interval_ms: skill::interval_ms(&self.save.player).max(skill::reveal_ms(&self.save.player)),
@@ -213,10 +213,11 @@ impl Game {
             roll_cost: economy::roll_cost(self.save.player.stage).value(),
             equipped_value: equipped_value.value(),
             equip_slots: skill::equip_slots(&self.save.player),
-            auto_sell_threshold: self.save.player.auto_sell_threshold,
+            auto_sell_enabled: self.save.player.auto_sell_enabled,
+            auto_sell_ranks: self.save.player.auto_sell_ranks.clone(),
+            auto_sell_price: self.save.player.auto_sell_price,
             transmute_cost: TRANSMUTE_COUNT,
             autoroll,
-            autosell,
         }
     }
 
@@ -233,7 +234,7 @@ impl Game {
                 balance: self.save.player.money.value(),
             });
         }
-        if skill::rank(&self.save.player, "autoroll") == 0 {
+        if !self.save.player.autoroll_enabled || skill::rank(&self.save.player, "autoroll") == 0 {
             self.last_tick = Instant::now();
         } else {
             let interval =
@@ -241,7 +242,6 @@ impl Game {
             if self.last_tick.elapsed().as_millis() >= interval as u128 {
                 self.last_tick = Instant::now();
                 self.roll(&mut events);
-                self.auto_sell(&mut events);
             }
         }
         if !events.is_empty() {
@@ -267,7 +267,10 @@ impl Game {
                 self.fuse(target, sacrifices, mode, &mut events)
             }
             ClientCommand::Transmute { rarity } => self.transmute(rarity, &mut events),
-            ClientCommand::SetAutoSell { rarity } => self.set_auto_sell(rarity, &mut events),
+            ClientCommand::ConfigureAutoSell { enabled, ranks, max_price } => {
+                self.configure_auto_sell(enabled, ranks, max_price, &mut events)
+            }
+            ClientCommand::SetAutoroll { enabled } => self.set_autoroll(enabled, &mut events),
         }
         self.persist();
         events
@@ -363,6 +366,7 @@ impl Game {
             reveal_ms,
         });
         self.reveal_until = Some(Instant::now() + Duration::from_millis(reveal_ms));
+        self.auto_sell(events);
     }
 
     /* ─────────────────── sell_indices ─────────────────── */
@@ -442,15 +446,21 @@ impl Game {
     }
 
     fn auto_sell(&mut self, events: &mut Vec<GameEvent>) {
-        let Some(threshold) = self.save.player.auto_sell_threshold else {
+        if !self.save.player.auto_sell_enabled || self.save.player.auto_sell_ranks.is_empty() {
             return;
-        };
+        }
+        let ranks = self.save.player.auto_sell_ranks.clone();
+        let max_price = self.save.player.auto_sell_price;
         let indices: Vec<usize> = self
             .save
             .records
             .iter()
             .enumerate()
-            .filter(|(_, record)| !record.equipped && record.rarity.tier() < threshold.tier())
+            .filter(|(_, record)| {
+                !record.equipped
+                    && ranks.contains(&record.rarity)
+                    && record.price.units() < max_price as f64
+            })
             .map(|(index, _)| index)
             .collect();
         if indices.is_empty() {
@@ -658,16 +668,44 @@ impl Game {
         });
     }
 
-    fn set_auto_sell(&mut self, rarity: Option<Rarity>, events: &mut Vec<GameEvent>) {
-        if rarity.is_some() && skill::rank(&self.save.player, "autosell") == 0 {
-            events.push(GameEvent::Notice { message: "Otomatik Satış yeteneği kilitli.".into() });
+    /* ─────────────────── configure_auto_sell ─────────────────── */
+    fn configure_auto_sell(
+        &mut self,
+        enabled: bool,
+        ranks: Vec<Rarity>,
+        max_price: i64,
+        events: &mut Vec<GameEvent>,
+    ) {
+        let max_price = max_price.clamp(100, 1_000_000_000);
+        self.save.player.auto_sell_enabled = enabled;
+        self.save.player.auto_sell_ranks = ranks;
+        self.save.player.auto_sell_price = max_price;
+        events.push(GameEvent::Notice {
+            message: if enabled {
+                format!("Otomatik satış açıldı: {} altı.", max_price)
+            } else {
+                "Otomatik satış kapalı.".into()
+            },
+        });
+        if enabled {
+            self.auto_sell(events);
+        }
+    }
+
+    /* ─────────────────── set_autoroll ─────────────────── */
+    fn set_autoroll(&mut self, enabled: bool, events: &mut Vec<GameEvent>) {
+        if enabled && skill::rank(&self.save.player, "autoroll") == 0 {
+            events.push(GameEvent::Notice {
+                message: "Otomatik Roll yeteneği kilitli.".into(),
+            });
             return;
         }
-        self.save.player.auto_sell_threshold = rarity;
+        self.save.player.autoroll_enabled = enabled;
         events.push(GameEvent::Notice {
-            message: match rarity {
-                Some(value) => format!("Otomatik satış açıldı: {} altı.", value.label()),
-                None => "Otomatik satış kapatıldı.".into(),
+            message: if enabled {
+                "Otomatik roll açıldı.".into()
+            } else {
+                "Otomatik roll kapalı.".into()
             },
         });
     }

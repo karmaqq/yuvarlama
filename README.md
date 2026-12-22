@@ -35,7 +35,7 @@ npm run build
 - Başlangıç kasası **10**, ilk evrede roll ücreti sabit **1**; ilk 10 roll başlangıç kasasından karşılanır. Oyun her **25 roll**'de bir evre ilerler; ücret sonraki evrelerde 2 gold artar. Roll yalnızca tıklamayla atılır; otomatik akış sonradan yetenek ile açılır. Üst barda yalnızca cüzdan ve pasif gelir artışı gösterilir.
 - İsim anında belirmez: önce kaç karakter olacağı görünür, ardından harfler değişe değişe dönerek soldan sağa yerine oturur. Fiyat ve rank yalnızca oluşum bitince açıklanır.
 - Oluşum süresi başlangıçta **4 saniye**; Hızlı Geliştirme yeteneğiyle 400'er ms kısalarak **2 saniyeye** iner. Manuel ve otomatik roll aynı animasyondan geçer; backend yeni roll'u animasyon bitmeden başlatmaz.
-- Paneller kademeli açılır: 1 roll → Kayıt Defteri, 3 roll → Yetenek Ağacı, 8 isim → Füzyon, 15 roll → Otomatik Roll, 25 roll → Otomatik Satış.
+- Paneller kademeli açılır: 1 roll → Kayıt Defteri, 3 roll → Yetenek Ağacı, 8 isim → Füzyon, 15 roll → Otomatik Roll. Otomatik satış her zaman açık ayardır.
 - Para tam sayıdır; en küçük birim **1**, üst sınır **1.000.000.000**. Arayüzde küsürat veya `kr` kullanılmaz.
 - İsimler sözlüksüz üretilir: `@` + rastgele küçük harf/rakam dizisi (ör. `@k7m42`). Alt çizgi ve hazır kelime yok. `sibel` gibi bir metin ancak olasılık içinde, milyonlarca kombinasyon arasında keşfedilebilir.
 - Rank taban ağırlıkları: Sıradan 60, Sıradışı 25, Nadir 10, Epik 3.5, Efsanevi 1, Mitik 0.35, Kutsal 0.1, Kadim 0.05. Yonca, İsim Avcısı, pity ve kuşanlı isimler üst rank ağırlıklarını artırır. Evre tavanı rankları sınırlar: ilk evrede en yüksek **Epik** çıkar; Efsanevi 26. roll'den, Mitik 51. roll'den açılır. Erken roll'de yüksek rank gelmez.
@@ -43,7 +43,9 @@ npm run build
 - Değerleme; harf sayısı, benzersiz harf, rakam, `123456` gibi artan rakam dizisi, `abcdfg` gibi artan harf dizisi, `xxx` gibi tekrar ve palindrom örüntülerini ödüllendirir. Rank ve stil çarpanları uygulanır. Örüntü yakalanırsa oluşum animasyonu hızlanır, parlar ve sinyal rozeti çıkar.
 - Kayıt Defteri başlangıçta **10 isim** saklar; Kayıt Hazinesi yeteneğiyle 5'er, en fazla 25'e çıkar. Kapasite `SIRALA` ve `Toplu Sat`ın sağında `kullanılan/kapasite` biçiminde görünür. Kuşanma Slots yeteneğiyle 4 slota çıkılır. Slotlar yatay `[][][][]` dizilir; ilk slot açık, diğerleri kesik çizgili kilitli ve etkileşimsiz. Kuşanlı isimler listelerde gözükmez. `EN İYİSİNİ KUŞAN` her zaman en değerli isimleri seçer; satırdan `KUŞAN` ile değersiz isim de kuşanılabilir, slot'a tıklayınca sökülür. Kuşanlı isimler satış/füzyona girmez; temizleme butonu yoktur.
 - Şans katkısı kartta `🍀 +%N`, kayıt listesinde ve dolu slotlarda aynı biçimde görünür; kartın sağ altında şans ve `🪙` değer yan yana, aynı stilde durur. Yıldız favorileme sistemi yoktur.
-- Roll Sahnesi, Kayıt Defteri, Yetenek Ağacı ve Füzyon üstte yatay sıralanır; yalnızca aktif sayfa altta tam boyutta gösterilir. Sekme ve panel başlıkları aynıdır. Roll sahnesinde kuşan/sat butonu yoktur; olasılık açıklamaları ve olay akışı arayüzde gösterilmez.
+- Roll Sahnesi, Kayıt Defteri, Yetenek Ağacı ve Füzyon üstte yatay sıralanır; yalnızca aktif sayfa altta tam boyutta gösterilir. Sekme ve panel başlıkları aynıdır.
+- Roll, otomatik roll ve otomatik satış alt kontrol çubuğundan yönetilir; bu çubuk her sayfada görünür. Roll sahnesinde roll butonu yoktur.
+- Otomatik satış her zaman kullanılabilir: rank'lar ayrı ayrı açılır/kapatılır ve seçilen fiyat sınırının altındaki isimler anında satılır. Otomatik roll yetenek ağacından açıldıktan sonra burada görünür.
 - Füzyon: hedef ismin adı korunur; fedalar yanar. Stil füzyonu özel stillerden birini verir. Ayrıca 25 aynı rank isim, Yıldız Toplayıcı ile 1 üst rank isme dönüşür.
 - Pasif gelir Akış yeteneğiyle artar; cüzdanda yeşil `+N` animasyonu olarak görünür.
 - Yetenek ağacı ikiye ayrılır: oynanışı açan dönüm noktaları ve döngüde tekrar eden şans/gelir/hız bonusları. Kilitli kartlar içeriğini göstermez.

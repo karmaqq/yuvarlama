@@ -9,10 +9,9 @@ import {
   rarityCss,
   rarityIndex,
   rarityLabel,
-  rarityOrder,
   styleCss,
 } from '../format';
-import type { ClientCommand, Rarity, Snapshot } from '../types';
+import type { ClientCommand, Snapshot } from '../types';
 
 type SortMode = 'value' | 'rank' | 'newest' | 'name';
 
@@ -74,7 +73,7 @@ export function RegistryPanel({ snapshot, onCommand }: RegistryPanelProps) {
             <button
               type="button"
               key={index}
-              className="slot filled"
+              className={`slot filled ${rarityCss(worn.rarity)}`}
               onClick={() => onCommand({ kind: 'equip', id: worn.id })}
               title="Kuşanmayı kaldır"
             >
@@ -122,31 +121,6 @@ export function RegistryPanel({ snapshot, onCommand }: RegistryPanelProps) {
           {snapshot.records.length}/{snapshot.vault_capacity}
         </span>
       </div>
-
-      {snapshot.unlocks.autosell && (
-        <div className="auto-sell-row">
-          <label className="inline-field grow">
-            <span>OTOMATİK SATIŞ</span>
-            <select
-              className="select-field"
-              value={snapshot.auto_sell_threshold ?? ''}
-              onChange={(event) =>
-                onCommand({
-                  kind: 'set_auto_sell',
-                  rarity: event.target.value === '' ? null : (event.target.value as Rarity),
-                })
-              }
-            >
-              <option value="">Kapalı</option>
-              {rarityOrder.slice(1).map((rarity) => (
-                <option key={rarity} value={rarity}>
-                  {rarityLabel(rarity)}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-      )}
 
       <div className="record-list">
         {records.length === 0 && <div className="empty-row">Kayıt yok.</div>}

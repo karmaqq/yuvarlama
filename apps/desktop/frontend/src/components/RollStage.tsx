@@ -22,7 +22,6 @@ interface RollStageProps {
   reveal: NameRecord | null;
   revealMs: number;
   revealed: boolean;
-  onRoll: () => void;
 }
 
 /* ─────────────────── take ─────────────────── */
@@ -45,7 +44,7 @@ function phaseLabel(progress: number, length: number, patterned: boolean): strin
 }
 
 /* ─────────────────── RollStage ─────────────────── */
-export function RollStage({ snapshot, reveal, revealMs, revealed, onRoll }: RollStageProps) {
+export function RollStage({ snapshot, reveal, revealMs, revealed }: RollStageProps) {
   const [display, setDisplay] = useState<string[]>([]);
   const [formed, setFormed] = useState(0);
   const [progress, setProgress] = useState(0);
@@ -205,18 +204,6 @@ export function RollStage({ snapshot, reveal, revealMs, revealed, onRoll }: Roll
         )}
       </div>
 
-      <button
-        type="button"
-        className="roll-button"
-        onClick={onRoll}
-        disabled={!revealed || snapshot.player.money < snapshot.roll_cost}
-      >
-        <span className="roll-button-icon">⟳</span>
-        <span>
-          <strong>{revealed ? 'ROLL AT' : 'OLUŞUYOR…'}</strong>
-          <small>🪙 {money(snapshot.roll_cost)}</small>
-        </span>
-      </button>
     </div>
   );
 }

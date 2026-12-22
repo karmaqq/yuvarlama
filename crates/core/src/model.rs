@@ -25,8 +25,20 @@ pub struct Player {
     pub rolls: u64,
     pub pity: u32,
     pub best_value: Money,
-    pub auto_sell_threshold: Option<Rarity>,
+    #[serde(default)]
+    pub auto_sell_enabled: bool,
+    #[serde(default)]
+    pub auto_sell_ranks: Vec<Rarity>,
+    #[serde(default = "default_auto_sell_price")]
+    pub auto_sell_price: i64,
+    #[serde(default)]
+    pub autoroll_enabled: bool,
     pub skills: BTreeMap<String, u8>,
+}
+
+/* ─────────────────── default_auto_sell_price ─────────────────── */
+fn default_auto_sell_price() -> i64 {
+    100
 }
 
 impl Default for Player {
@@ -37,7 +49,10 @@ impl Default for Player {
             rolls: 0,
             pity: 0,
             best_value: Money::default(),
-            auto_sell_threshold: None,
+            auto_sell_enabled: false,
+            auto_sell_ranks: Vec::new(),
+            auto_sell_price: default_auto_sell_price(),
+            autoroll_enabled: false,
             skills: BTreeMap::new(),
         }
     }

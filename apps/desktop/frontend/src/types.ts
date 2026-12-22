@@ -39,7 +39,10 @@ export interface Player {
   rolls: number;
   pity: number;
   best_value: number;
-  auto_sell_threshold: Rarity | null;
+  auto_sell_enabled: boolean;
+  auto_sell_ranks: Rarity[];
+  auto_sell_price: number;
+  autoroll_enabled: boolean;
   skills: Record<string, number>;
 }
 
@@ -62,7 +65,6 @@ export interface Unlocks {
   skills: boolean;
   transmute: boolean;
   autoroll: boolean;
-  autosell: boolean;
 }
 
 export interface RarityCount {
@@ -86,10 +88,11 @@ export interface Snapshot {
   roll_cost: number;
   equipped_value: number;
   equip_slots: number;
-  auto_sell_threshold: Rarity | null;
+  auto_sell_enabled: boolean;
+  auto_sell_ranks: Rarity[];
+  auto_sell_price: number;
   transmute_cost: number;
   autoroll: boolean;
-  autosell: boolean;
 }
 
 export type FusionMode = 'rank' | 'style';
@@ -106,7 +109,8 @@ export type ClientCommand =
   | { kind: 'buy_skill'; id: string }
   | { kind: 'fuse'; target: number; sacrifices: number[]; mode: FusionMode }
   | { kind: 'transmute'; rarity: Rarity }
-  | { kind: 'set_auto_sell'; rarity: Rarity | null };
+  | { kind: 'configure_auto_sell'; enabled: boolean; ranks: Rarity[]; max_price: number }
+  | { kind: 'set_autoroll'; enabled: boolean };
 
 export type GameEvent =
   | { kind: 'rolled'; record: NameRecord; cost: number; balance: number; luck: number; reveal_ms: number }

@@ -64,7 +64,6 @@ const skillDefinitions: SkillView[] = [
   { id: 'equip_slots', name: 'Kuşanma Slots', icon: '💠', description: 'Kuşanma +1', requirement: '3 roll', max: 3, rank: 0, cost: 60, milestone: true, unlocked: false },
   { id: 'autoroll', name: 'Otomatik Roll', icon: '⚙️', description: 'Otomatik roll', requirement: '15 roll', max: 1, rank: 0, cost: 180, milestone: true, unlocked: false },
   { id: 'fast_hands', name: 'Hızlı Parmaklar', icon: '⚡', description: 'Oto roll −400 ms', requirement: 'Otomatik roll', max: 5, rank: 0, cost: 45, milestone: false, unlocked: false },
-  { id: 'autosell', name: 'Otomatik Satış', icon: '🧹', description: 'Otomatik satış', requirement: '25 roll', max: 1, rank: 0, cost: 240, milestone: true, unlocked: false },
   { id: 'fusion_master', name: 'Füzyon Ustası', icon: '🧪', description: '+%6 füzyon', requirement: '8 isim', max: 5, rank: 0, cost: 55, milestone: false, unlocked: false },
   { id: 'transmute', name: 'Yıldız Toplayıcı', icon: '✨', description: '25 → 1 üst rank', requirement: '15 isim', max: 1, rank: 0, cost: 350, milestone: true, unlocked: false },
 ];
@@ -77,7 +76,10 @@ let rolls = 0;
 let bestValue = 0;
 let stage = 0;
 let ranks: Record<string, number> = {};
-let autoSell: Rarity | null = null;
+let autoSellEnabled = false;
+let autoSellRanks: Rarity[] = [];
+let autoSellPrice = 100;
+let autorollEnabled = false;
 let revealUntil = 0;
 
 function rank(id: string): number {
@@ -139,8 +141,6 @@ function isUnlocked(id: string): boolean {
       return rolls >= 15;
     case 'fast_hands':
       return rank('autoroll') > 0;
-    case 'autosell':
-      return rolls >= 25;
     case 'fusion_master':
       return records.length >= 8;
     case 'transmute':
@@ -268,12 +268,14 @@ function evaluate(name: string, rarity: Rarity, style: Style): number {
 }
 
 function autoSellEvents(): GameEvent[] {
-  if (!autoSell || rank('autosell') === 0) {
+  if (!autoSellEnabled || autoSellRanks.length === 0) {
     return [];
   }
-  const threshold = rarityOrder.indexOf(autoSell);
   const doomed = records.filter(
-    (record) => !record.equipped && rarityOrder.indexOf(record.rarity) < threshold,
+    (record) =>
+      !record.equipped &&
+      autoSellRanks.includes(record.rarity) &&
+      record.price < autoSellPrice,
   );
   if (doomed.length === 0) {
     return [];
@@ -352,7 +354,10 @@ export function demoSnapshot(): Snapshot {
       rolls,
       pity,
       best_value: bestValue,
-      auto_sell_threshold: autoSell,
+      auto_sell_enabled: autoSellEnabled,
+      auto_sell_ranks: [...autoSellRanks],
+      auto_sell_price: autoSellPrice,
+      autoroll_enabled: autorollEnabled,
       skills: { ...ranks },
     },
     records: [...records],
@@ -363,7 +368,6 @@ export function demoSnapshot(): Snapshot {
       skills: rolls >= 3,
       transmute: rank('transmute') > 0,
       autoroll: rank('autoroll') > 0,
-      autosell: rank('autosell') > 0,
     },
     rarity_counts: rarityOrder.map((rarity) => ({
       rarity,
@@ -379,10 +383,11 @@ export function demoSnapshot(): Snapshot {
     roll_cost: rollCost(),
     equipped_value: equippedValue(),
     equip_slots: slotCount(),
-    auto_sell_threshold: autoSell,
+    auto_sell_enabled: autoSellEnabled,
+    auto_sell_ranks: [...autoSellRanks],
+    auto_sell_price: autoSellPrice,
     transmute_cost: 25,
-    autoroll: rank('autoroll') > 0,
-    autosell: rank('autosell') > 0,
+    autoroll: rank('autoroll') > 0 && autorollEnabled,
   };
 }
 
@@ -483,15 +488,28 @@ export function demoCommand(command: ClientCommand): GameEvent[] {
     ];
   }
 
-  if (command.kind === 'set_auto_sell') {
-    if (command.rarity && rank('autosell') === 0) {
-      return [{ kind: 'notice', message: 'Otomatik Satış yeteneği kilitli.' }];
-    }
-    autoSell = command.rarity;
+  if (command.kind === 'configure_auto_sell') {
+    autoSellEnabled = command.enabled;
+    autoSellRanks = [...command.ranks];
+    autoSellPrice = Math.max(100, Math.min(1_000_000_000, Math.round(command.max_price)));
     return [
       {
         kind: 'notice',
-        message: autoSell ? `Otomatik satış açıldı: ${autoSell} altı.` : 'Otomatik satış kapalı.',
+        message: autoSellEnabled ? 'Otomatik satış güncellendi.' : 'Otomatik satış kapalı.',
+      },
+      ...autoSellEvents(),
+    ];
+  }
+
+  if (command.kind === 'set_autoroll') {
+    if (command.enabled && rank('autoroll') === 0) {
+      return [{ kind: 'notice', message: 'Otomatik Roll yeteneği kilitli.' }];
+    }
+    autorollEnabled = command.enabled;
+    return [
+      {
+        kind: 'notice',
+        message: autorollEnabled ? 'Otomatik roll açıldı.' : 'Otomatik roll kapalı.',
       },
     ];
   }
