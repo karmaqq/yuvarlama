@@ -1,8 +1,4 @@
-﻿# ═══════════════════════════════════════════════════════════════════════════
-#                          HIZLI OTOMASYON
-# ═══════════════════════════════════════════════════════════════════════════
-
-param(
+﻿param(
   [ValidateSet('check', 'desktop', 'ship', 'sync')]
   [string]$Mode = 'sync'
 )
@@ -84,3 +80,4 @@ if ($Mode -eq 'check') { Run-Check; exit 0 }
 if ($Mode -eq 'desktop') { Run-DesktopBuild; exit 0 }
 if ($Mode -eq 'sync') { Run-Sync; exit 0 }
 if ($Mode -eq 'ship') { Run-Check; Run-DesktopBuild; Run-Sync; exit 0 }
+throw "Bilinmeyen mod: $Mode"

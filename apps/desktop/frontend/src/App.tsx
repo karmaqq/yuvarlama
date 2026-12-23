@@ -146,7 +146,6 @@ export default function App() {
 
   const autorollSkill = snapshot.skills.find((skill) => skill.id === 'autoroll');
   const autorollUnlocked = (autorollSkill?.rank ?? 0) > 0;
-  const autoSellCount = snapshot.auto_sell_ranks.length;
   const nearestStop = priceStops.reduce((best, stop) =>
     Math.abs(stop - snapshot.auto_sell_price) < Math.abs(best - snapshot.auto_sell_price) ? stop : best,
   );
@@ -255,7 +254,7 @@ export default function App() {
             <span>
               <strong>Otomatik Satış</strong>
               <small>
-                {snapshot.auto_sell_enabled ? `${autoSellCount} rank · ${money(snapshot.auto_sell_price)} altı` : 'Kapalı'}
+                {snapshot.auto_sell_enabled ? `${money(snapshot.auto_sell_price)} altı` : 'Kapalı'}
               </small>
             </span>
           </button>

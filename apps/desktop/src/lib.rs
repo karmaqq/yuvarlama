@@ -20,16 +20,6 @@ fn snapshot(state: State<'_, AppState>) -> Result<Snapshot, String> {
     Ok(game.snapshot())
 }
 
-/* ─────────────────── tick ─────────────────── */
-#[tauri::command]
-fn tick(state: State<'_, AppState>) -> Result<Vec<GameEvent>, String> {
-    let mut game = state
-        .game
-        .lock()
-        .map_err(|_| "Oyun kilidi alınamadı".to_string())?;
-    Ok(game.tick_due())
-}
-
 /* ─────────────────── command ─────────────────── */
 #[tauri::command]
 fn command(state: State<'_, AppState>, cmd: ClientCommand) -> Result<Vec<GameEvent>, String> {
@@ -82,7 +72,7 @@ pub fn run() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![snapshot, tick, command])
+        .invoke_handler(tauri::generate_handler![snapshot, command])
         .run(tauri::generate_context!())
         .expect("Tauri başlatılamadı");
 }

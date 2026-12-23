@@ -41,11 +41,8 @@ pub enum ClientCommand {
     Roll,
     Sell { id: u64 },
     SellAll,
-    SellBelow { rarity: Rarity },
-    Clear,
     Equip { id: u64 },
     EquipBest,
-    Unequip,
     BuySkill { id: String },
     Fuse { target: u64, sacrifices: Vec<u64>, mode: FusionMode },
     Transmute { rarity: Rarity },
@@ -59,7 +56,6 @@ pub enum GameEvent {
     Rolled { record: NameRecord, cost: i64, balance: i64, luck: f64, reveal_ms: u64 },
     Sold { id: u64, gained: i64, balance: i64 },
     BulkSold { count: u32, gained: i64, balance: i64 },
-    Cleared { count: u32 },
     Equipped { id: Option<u64>, luck: f64 },
     SkillBought { id: String, rank: u8, balance: i64, interval_ms: u64 },
     Fused { record: NameRecord, mode: FusionMode, success: bool, chance: f64, balance: i64 },
@@ -110,10 +106,7 @@ pub struct Snapshot {
     pub vault_capacity: usize,
     pub income_rate: i64,
     pub luck: f64,
-    pub focus: f64,
-    pub pity_threshold: u32,
     pub roll_cost: i64,
-    pub equipped_value: i64,
     pub equip_slots: u8,
     pub auto_sell_enabled: bool,
     pub auto_sell_ranks: Vec<Rarity>,
@@ -213,10 +206,7 @@ impl Game {
             vault_capacity: skill::vault_capacity(&self.save.player),
             income_rate: skill::income_rate(&self.save.player),
             luck: skill::luck_bonus(&self.save.player, equipped_value),
-            focus: skill::focus(&self.save.player),
-            pity_threshold: skill::pity_threshold(&self.save.player),
             roll_cost: economy::roll_cost(self.save.player.stage).value(),
-            equipped_value: equipped_value.value(),
             equip_slots: skill::equip_slots(&self.save.player),
             auto_sell_enabled: self.save.player.auto_sell_enabled,
             auto_sell_ranks: self.save.player.auto_sell_ranks.clone(),
@@ -266,11 +256,8 @@ impl Game {
             ClientCommand::Roll => self.roll(&mut events),
             ClientCommand::Sell { id } => self.sell(id, &mut events),
             ClientCommand::SellAll => self.sell_all(&mut events),
-            ClientCommand::SellBelow { rarity } => self.sell_below(rarity, &mut events),
-            ClientCommand::Clear => self.clear(&mut events),
             ClientCommand::Equip { id } => self.equip(Some(id), &mut events),
             ClientCommand::EquipBest => self.equip_best(&mut events),
-            ClientCommand::Unequip => self.equip(None, &mut events),
             ClientCommand::BuySkill { id } => self.buy_skill(&id, &mut events),
             ClientCommand::Fuse { target, sacrifices, mode } => {
                 self.fuse(target, sacrifices, mode, &mut events)
@@ -386,17 +373,7 @@ impl Game {
         self.queue_auto_sell(events);
     }
 
-    /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ queue_auto_sell â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
-    fn queue_auto_sell(&mut self, events: &mut Vec<GameEvent>) {
-        if self.reveal_until.map_or(false, |until| Instant::now() < until) {
-            self.pending_auto_sell = true;
-            return;
-        }
-        self.auto_sell(events);
-        self.pending_auto_sell = false;
-    }
-
-    /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ sell_indices â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    /* ─────────────────── sell_indices ─────────────────── */
     fn sell_indices(&mut self, mut indices: Vec<usize>) -> (u32, i64) {
         indices.sort_unstable_by(|a, b| b.cmp(a));
         indices.dedup();
@@ -419,13 +396,14 @@ impl Game {
         (count, gained.value())
     }
 
+    /* ─────────────────── sell ─────────────────── */
     fn sell(&mut self, id: u64, events: &mut Vec<GameEvent>) {
         let Some(index) = self.save.records.iter().position(|record| record.id == id) else {
-            events.push(GameEvent::Error { message: "Ä°sim bulunamadÄ±.".into() });
+            events.push(GameEvent::Error { message: "İsim bulunamadı.".into() });
             return;
         };
         if self.save.records[index].equipped {
-            events.push(GameEvent::Error { message: "KuÅŸanÄ±lan isim satÄ±lamaz.".into() });
+            events.push(GameEvent::Error { message: "Kuşanılan isim satılamaz.".into() });
             return;
         }
         let (count, gained) = self.sell_indices(vec![index]);
@@ -438,6 +416,7 @@ impl Game {
         }
     }
 
+    /* ─────────────────── sell_all ─────────────────── */
     fn sell_all(&mut self, events: &mut Vec<GameEvent>) {
         let indices: Vec<usize> = self
             .save
@@ -455,22 +434,16 @@ impl Game {
         });
     }
 
-    fn sell_below(&mut self, rarity: Rarity, events: &mut Vec<GameEvent>) {
-        let indices: Vec<usize> = self
-            .save
-            .records
-            .iter()
-            .enumerate()
-            .filter(|(_, record)| !record.equipped && record.rarity.tier() < rarity.tier())
-            .map(|(index, _)| index)
-            .collect();
-        let (count, gained) = self.sell_indices(indices);
-        events.push(GameEvent::BulkSold {
-            count,
-            gained,
-            balance: self.save.player.money.value(),
-        });
+    /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ queue_auto_sell â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    fn queue_auto_sell(&mut self, events: &mut Vec<GameEvent>) {
+        if self.reveal_until.map_or(false, |until| Instant::now() < until) {
+            self.pending_auto_sell = true;
+            return;
+        }
+        self.auto_sell(events);
+        self.pending_auto_sell = false;
     }
+
 
     fn auto_sell(&mut self, events: &mut Vec<GameEvent>) {
         if !self.save.player.auto_sell_enabled || self.save.player.auto_sell_ranks.is_empty() {
@@ -498,14 +471,6 @@ impl Game {
             count,
             gained,
             balance: self.save.player.money.value(),
-        });
-    }
-
-    fn clear(&mut self, events: &mut Vec<GameEvent>) {
-        let before = self.save.records.len();
-        self.save.records.retain(|record| record.equipped);
-        events.push(GameEvent::Cleared {
-            count: (before - self.save.records.len()) as u32,
         });
     }
 

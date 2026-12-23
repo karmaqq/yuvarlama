@@ -37,7 +37,6 @@ export interface Player {
   money: number;
   stage: number;
   rolls: number;
-  pity: number;
   best_value: number;
   auto_sell_enabled: boolean;
   auto_sell_ranks: Rarity[];
@@ -83,10 +82,7 @@ export interface Snapshot {
   vault_capacity: number;
   income_rate: number;
   luck: number;
-  focus: number;
-  pity_threshold: number;
   roll_cost: number;
-  equipped_value: number;
   equip_slots: number;
   auto_sell_enabled: boolean;
   auto_sell_ranks: Rarity[];
@@ -101,11 +97,8 @@ export type ClientCommand =
   | { kind: 'roll' }
   | { kind: 'sell'; id: number }
   | { kind: 'sell_all' }
-  | { kind: 'sell_below'; rarity: Rarity }
-  | { kind: 'clear' }
   | { kind: 'equip'; id: number }
   | { kind: 'equip_best' }
-  | { kind: 'unequip' }
   | { kind: 'buy_skill'; id: string }
   | { kind: 'fuse'; target: number; sacrifices: number[]; mode: FusionMode }
   | { kind: 'transmute'; rarity: Rarity }
@@ -116,7 +109,6 @@ export type GameEvent =
   | { kind: 'rolled'; record: NameRecord; cost: number; balance: number; luck: number; reveal_ms: number }
   | { kind: 'sold'; id: number; gained: number; balance: number }
   | { kind: 'bulk_sold'; count: number; gained: number; balance: number }
-  | { kind: 'cleared'; count: number }
   | { kind: 'equipped'; id: number | null; luck: number }
   | { kind: 'skill_bought'; id: string; rank: number; balance: number; interval_ms: number }
   | { kind: 'fused'; record: NameRecord; mode: FusionMode; success: boolean; chance: number; balance: number }
